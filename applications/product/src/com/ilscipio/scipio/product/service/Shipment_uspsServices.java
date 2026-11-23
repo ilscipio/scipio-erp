@@ -29,6 +29,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsRateInquire",
+        description = "USPS APIs v3 domestic rate estimate (Prices API total-rates)",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsRateInquire",
@@ -38,6 +39,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsInternationalRateInquire",
+        description = "USPS APIs v3 international rate estimate (International Prices API total-rates)",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsInternationalRateInquire",
@@ -47,6 +49,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsTrackConfirm",
+        description = "USPS APIs v3 tracking (Tracking API)",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsTrackConfirm",
@@ -62,6 +65,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsAddressValidation",
+        description = "USPS APIs v3 address validation (Addresses API)",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsAddressValidation",
@@ -82,6 +86,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsCityStateLookup",
+        description = "USPS APIs v3 city and state of a ZIP code (Addresses API)",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsCityStateLookup",
@@ -97,6 +102,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsPriorityMailStandard",
+        description = "DEPRECATED: no USPS APIs v3 equivalent (USPS Web Tools ended 2026-01-25). Returns an error.",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsPriorityMailStandard",
@@ -112,6 +118,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsPackageServicesStandard",
+        description = "DEPRECATED: no USPS APIs v3 equivalent (USPS Web Tools ended 2026-01-25). Returns an error.",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsPackageServicesStandard",
@@ -127,6 +134,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsDomesticRate",
+        description = "USPS APIs v3 domestic rate of one package. restrictionCodes and restrictionDesc stay empty (no v3 equivalent)",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsDomesticRate",
@@ -151,6 +159,7 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsUpdateShipmentRateInfo",
+        description = "USPS APIs v3 rates for the packages of a shipment route segment",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsUpdateShipmentRateInfo",
@@ -162,13 +171,93 @@ public class Shipment_uspsServices {
 
     @Service(
         name = "uspsDeliveryConfirmation",
+        description = "USPS APIs v3 domestic labels (Labels API) for the packages of a shipment route segment. Needs CRID, MID and a payment account",
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
         invoke = "uspsDeliveryConfirmation",
+        auth = "true",
+        permissionService = @PermissionService(service = "facilityGenericPermission", mainAction = "UPDATE"),
         entityAttributes = {
             @EntityAttributes(entityName = "ShipmentRouteSegment", mode = "IN", include = "pk")
         }
     )
     public interface UspsDeliveryConfirmation {}
+
+    @Service(
+        name = "uspsPriorityMailInternationalLabel",
+        engine = "java",
+        location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
+        invoke = "uspsPriorityMailInternationalLabel",
+        description = "DEPRECATED: the international label is not connected to the USPS APIs v3 yet. Returns an error.",
+        entityAttributes = {
+            @EntityAttributes(entityName = "ShipmentRouteSegment", mode = "IN", include = "pk")
+        }
+    )
+    public interface UspsPriorityMailInternationalLabel {}
+
+    @Service(
+        name = "uspsLabelCreate",
+        engine = "java",
+        location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
+        invoke = "uspsLabelCreate",
+        auth = "true",
+        permissionService = @PermissionService(service = "facilityGenericPermission", mainAction = "CREATE"),
+        description = "Create a USPS domestic label (USPS APIs v3 Labels API). Needs CRID, MID and a payment account in the gateway config",
+        attributes = {
+            @Attribute(name = "shipmentGatewayConfigId", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "configProps", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "mailClass", type = "String", mode = "IN"),
+            @Attribute(name = "rateIndicator", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "processingCategory", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "mailingDate", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "weightLb", type = "BigDecimal", mode = "IN"),
+            @Attribute(name = "length", type = "BigDecimal", mode = "IN", optional = "true"),
+            @Attribute(name = "width", type = "BigDecimal", mode = "IN", optional = "true"),
+            @Attribute(name = "height", type = "BigDecimal", mode = "IN", optional = "true"),
+            @Attribute(name = "packageValue", type = "BigDecimal", mode = "IN", optional = "true"),
+            @Attribute(name = "extraServices", type = "List", mode = "IN", optional = "true"),
+            @Attribute(name = "fromName", type = "String", mode = "IN"),
+            @Attribute(name = "fromFirm", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "fromStreet", type = "String", mode = "IN"),
+            @Attribute(name = "fromStreet2", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "fromCity", type = "String", mode = "IN"),
+            @Attribute(name = "fromState", type = "String", mode = "IN"),
+            @Attribute(name = "fromZip", type = "String", mode = "IN"),
+            @Attribute(name = "fromPhone", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "toName", type = "String", mode = "IN"),
+            @Attribute(name = "toFirm", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "toStreet", type = "String", mode = "IN"),
+            @Attribute(name = "toStreet2", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "toCity", type = "String", mode = "IN"),
+            @Attribute(name = "toState", type = "String", mode = "IN"),
+            @Attribute(name = "toZip", type = "String", mode = "IN"),
+            @Attribute(name = "toPhone", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "trackingNumber", type = "String", mode = "OUT"),
+            @Attribute(name = "labelImage", type = "Object", mode = "OUT", optional = "true"),
+            @Attribute(name = "labelImageType", type = "String", mode = "OUT", optional = "true"),
+            @Attribute(name = "postage", type = "BigDecimal", mode = "OUT", optional = "true"),
+            @Attribute(name = "zone", type = "String", mode = "OUT", optional = "true"),
+            @Attribute(name = "labelMetadata", type = "Map", mode = "OUT", optional = "true")
+        }
+    )
+    public interface UspsLabelCreate {}
+
+    @Service(
+        name = "uspsLabelCancel",
+        engine = "java",
+        location = "org.ofbiz.shipment.thirdparty.usps.UspsServices",
+        invoke = "uspsLabelCancel",
+        auth = "true",
+        permissionService = @PermissionService(service = "facilityGenericPermission", mainAction = "UPDATE"),
+        description = "Cancel a USPS domestic label, or ask for a refund when the label was manifested (USPS APIs v3 Labels API)",
+        attributes = {
+            @Attribute(name = "trackingNumber", type = "String", mode = "IN"),
+            @Attribute(name = "shipmentGatewayConfigId", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "configProps", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "status", type = "String", mode = "OUT"),
+            @Attribute(name = "disputeId", type = "String", mode = "OUT", optional = "true")
+        }
+    )
+    public interface UspsLabelCancel {}
 
 }

@@ -52,4 +52,7 @@ under the License.
     <SecurityPermission description="Record card payments and refunds that the hub took on Stripe (the desk of a hosted store)." permissionId="HUBPAY_RECORD"/>
     <SecurityGroup groupId="HUBPAY_DESK" description="The desk (control plane) of a hosted store: records the card payments of the hub."/>
     <SecurityGroupPermission groupId="HUBPAY_DESK" permissionId="HUBPAY_RECORD"/>
+    <!-- R5h: the desk reads entities outside the lists of the MCP servers (the export of a store, the messages of an order); the
+         owner group TENANT_OWNER must not hold MCP_ENTITY_READ (CommerceProfileSecuritySeedData.xml), so only the desk group has it -->
+    <SecurityGroupPermission groupId="HUBPAY_DESK" permissionId="MCP_ENTITY_READ"/>
 </entity-engine-xml>

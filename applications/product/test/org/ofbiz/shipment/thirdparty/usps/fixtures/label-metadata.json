@@ -1,0 +1,23 @@
+{
+  "labelAddress": {
+    "streetAddress": "2700 S JEFFERSON AVE STE 150",
+    "city": "SAINT LOUIS",
+    "state": "MO",
+    "ZIPCode": "63104",
+    "ZIPPlus4": "2351"
+  },
+  "routingInformation": "420631042351",
+  "trackingNumber": "9405511206213414325732",
+  "constructCode": "C",
+  "SKU": "DGAXXXXXXC00080",
+  "postage": 5.21,
+  "extraServices": [],
+  "serviceTypeCode": "571",
+  "zone": "06",
+  "mailingDate": "2026-11-10T00:00:00Z",
+  "weightUOM": "lb",
+  "weight": 0.5,
+  "dimensionalWeight": 0.0,
+  "fees": [],
+  "retailDistributionCode": "01"
+}

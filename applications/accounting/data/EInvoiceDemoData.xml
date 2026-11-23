@@ -25,9 +25,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 <entity-engine-xml>
     <!-- German VAT rates -->
-    <TaxAuthorityRateProduct taxAuthorityRateSeqId="EINV_DE_19" taxAuthGeoId="DEU" taxAuthPartyId="DEU_BZSt" taxAuthorityRateTypeId="VAT_TAX"
+    <!-- Own tax categories: a rate product without a category applies to every product sold in DEU and doubled the VAT of real German rates -->
+    <ProductCategory productCategoryId="EINV_VAT_19" productCategoryTypeId="TAX_CATEGORY" description="E-invoice demo VAT 19 %"/>
+    <ProductCategory productCategoryId="EINV_VAT_7" productCategoryTypeId="TAX_CATEGORY" description="E-invoice demo VAT 7 %"/>
+    <TaxAuthorityRateProduct taxAuthorityRateSeqId="EINV_DE_19" taxAuthGeoId="DEU" taxAuthPartyId="DEU_BZSt" taxAuthorityRateTypeId="VAT_TAX" productCategoryId="EINV_VAT_19"
         taxPercentage="19" taxShipping="Y" taxPromotions="Y" vatCategoryCode="S" fromDate="2020-01-01 00:00:00.000" description="Umsatzsteuer 19 %"/>
-    <TaxAuthorityRateProduct taxAuthorityRateSeqId="EINV_DE_7" taxAuthGeoId="DEU" taxAuthPartyId="DEU_BZSt" taxAuthorityRateTypeId="VAT_TAX"
+    <TaxAuthorityRateProduct taxAuthorityRateSeqId="EINV_DE_7" taxAuthGeoId="DEU" taxAuthPartyId="DEU_BZSt" taxAuthorityRateTypeId="VAT_TAX" productCategoryId="EINV_VAT_7"
         taxPercentage="7" taxShipping="N" taxPromotions="Y" vatCategoryCode="S" fromDate="2020-01-01 00:00:00.000" description="Umsatzsteuer 7 %"/>
 
     <!-- Seller -->

@@ -658,7 +658,7 @@ the Apache License, version 2.0, as stated above.
                         <return/>
                     </if-not-empty>
                 </if-not-empty>
-                <return/>
+                <!-- SCIPIO: 4.0.0: no early return: an invoice line without product (e.g. a service line, glAccountTypeId SALES_ACCOUNT) falls through to the GlAccountTypeDefault below; it had no account and went to the error journal -->
             </then>
         </if>
         <!-- if nothing found or if no such parameters were passed (lookedUpValue empty in both cases), try GlAccountTypeDefault -->
@@ -2153,6 +2153,8 @@ the Apache License, version 2.0, as stated above.
                     <set field="debitEntry.origCurrencyUomId" from-field="invoice.currencyUomId"/>
                     <set field="debitEntry.partyId" from-field="taxAuthPartyId"/>
                     <set field="debitEntry.roleTypeId" value="TAX_AUTHORITY"/>
+                    <!-- SCIPIO: 4.0.0: input VAT takes the default account of the purchase tax item type (InvoiceItemType PITM_SALES_TAX); the entry had no GL account before -->
+                    <set field="debitEntry.glAccountTypeId" value="PITM_SALES_TAX"/>
                     <set field="acctgTransEntries[]" from-field="debitEntry" type="Object"/>
                 </iterate>
             </iterate-map>
@@ -2172,6 +2174,8 @@ the Apache License, version 2.0, as stated above.
                     <make-value entity-name="AcctgTransEntry" value-field="debitEntry"/>
                     <set field="debitEntry.debitCreditFlag" value="D"/>
                     <set field="debitEntry.organizationPartyId" from-field="invoice.partyId"/>
+                    <!-- SCIPIO: 4.0.0: tax without a tax authority takes the default account of the purchase tax item type (InvoiceItemType PITM_SALES_TAX), else the entry had no GL account and the transaction went to the error journal -->
+                    <set field="debitEntry.glAccountTypeId" value="PITM_SALES_TAX"/>
                     <set field="debitEntry.origAmount" from-field="taxAmount"/>
                     <set field="debitEntry.origCurrencyUomId" from-field="invoice.currencyUomId"/>
                     <set field="acctgTransEntries[]" from-field="debitEntry" type="Object"/>
@@ -2182,6 +2186,10 @@ the Apache License, version 2.0, as stated above.
             <set field="creditEntry.debitCreditFlag" value="C"/>
             <set field="creditEntry.organizationPartyId" from-field="invoice.partyId"/>
             <set field="creditEntry.glAccountTypeId" value="ACCOUNTS_PAYABLE"/>
+            <!-- SCIPIO: 4.0.0: invoiceTaxTotal was never set here, so the payable missed the VAT and every invoice with VAT was unbalanced (error journal) -->
+            <call-class-method method-name="getInvoiceTaxTotal" class-name="org.ofbiz.accounting.invoice.InvoiceWorker" ret-field="invoiceTaxTotal">
+                <field field="invoice" type="GenericValue"/>
+            </call-class-method>
             <calculate field="totalAmountFromInvoice" type="BigDecimal" decimal-scale="${ledgerDecimals}" rounding-mode="${roundingMode}">
                 <calcop operator="add">
                     <calcop operator="get" field="totalAmountFromInvoice"/>

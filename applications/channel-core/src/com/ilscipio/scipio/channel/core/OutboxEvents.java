@@ -28,6 +28,7 @@ import java.util.Map;
  * <li>{@code ORDER_CREATED}: a sales order exists (any channel, or the own store). Key: the order id.</li>
  * <li>{@code ORDER_NEEDS_SHIPPING}: a sales order with physical items is approved. Key: the order id.</li>
  * <li>{@code STOCK_CHANGED}: one inventory detail row. Key: the inventory item and the detail row.</li>
+ * <li>{@code SHIPPING_CHANGED}: a shipping rate of a product store is created, changed or deleted. Payload: the product store id. Key: unique for each write.</li>
  * </ul>
  *
  * <p>SCIPIO: 4.0.0: Added (W1-07).</p>
@@ -36,6 +37,7 @@ public final class OutboxEvents {
     public static final String ORDER_CREATED = "ORDER_CREATED";
     public static final String ORDER_NEEDS_SHIPPING = "ORDER_NEEDS_SHIPPING";
     public static final String STOCK_CHANGED = "STOCK_CHANGED";
+    public static final String SHIPPING_CHANGED = "SHIPPING_CHANGED";
 
     public static final String SALES_ORDER = "SALES_ORDER";
     public static final String ORDER_APPROVED = "ORDER_APPROVED";
@@ -103,6 +105,16 @@ public final class OutboxEvents {
         String key = s.inventoryItemId != null && s.inventoryItemDetailSeqId != null
                 ? STOCK_CHANGED + ":" + s.inventoryItemId + ":" + s.inventoryItemDetailSeqId : null;
         return outbox.record(STOCK_CHANGED, key, p) == null ? 0 : 1;
+    }
+
+    /** Writes SHIPPING_CHANGED for a product store. The key is unique for each write, so two rate writes give two events. A call without a store writes nothing. */
+    public static int shippingChanged(EventOutbox outbox, String productStoreId) {
+        if (productStoreId == null || productStoreId.isEmpty()) {
+            return 0;
+        }
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("productStoreId", productStoreId);
+        return outbox.record(SHIPPING_CHANGED, SHIPPING_CHANGED + ":" + productStoreId + ":" + java.util.UUID.randomUUID(), p) == null ? 0 : 1;
     }
 
     private static boolean isSales(OrderFacts o) {

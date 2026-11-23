@@ -155,4 +155,31 @@ public class CountryPackServerTest extends OFBizTestCase {
         assertTrue(ServiceUtil.isError(run("countryPackApply", "productStoreId", STORE, "packId", "xx")));
         assertTrue(ServiceUtil.isError(run("countryPackApply", "productStoreId", "NO_SUCH_STORE", "packId", "de")));
     }
+
+    /** R5e: the seller form of the desk goes into the profile; a field that the call does not name stays. */
+    @SuppressWarnings("unchecked")
+    public void testSellerFormGoesIntoTheProfile() throws Exception {
+        assertTrue(ServiceUtil.isSuccess(run("countryPackApply", "productStoreId", STORE, "packId", "de")));
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("legalName", "Weber Keramik GmbH");
+        fields.put("legalForm", "company");
+        fields.put("countryGeoId", "DEU");
+        fields.put("vatId", null);
+        Map<String, Object> saved = run("countryPackSaveSeller", "productStoreId", STORE, "fields", fields);
+        assertTrue(ServiceUtil.getErrorMessage(saved), ServiceUtil.isSuccess(saved));
+        assertEquals(java.util.Set.of("legalName", "legalForm", "countryGeoId"), new java.util.HashSet<>((List<String>) saved.get("changed")));
+        GenericValue profile = EntityQuery.use(delegator).from("StoreComplianceProfile").where("productStoreId", STORE).queryOne();
+        assertEquals("Weber Keramik GmbH", profile.getString("legalName"));
+        assertEquals("company", profile.getString("legalForm"));
+        assertEquals("EU,DE", profile.getString("jurisdictions"));
+        assertEquals("EU_OPT_IN", profile.getString("consentMode"));
+
+        fields.put("legalForm", "partnership");
+        assertTrue(ServiceUtil.isError(run("countryPackSaveSeller", "productStoreId", STORE, "fields", fields)));
+        assertTrue(ServiceUtil.isError(run("countryPackSaveSeller", "productStoreId", STORE, "fields", Map.of("consentMode", "US_OPT_OUT"))));
+        delegator.removeByAnd("UserLoginSecurityGroup", UtilMisc.toMap("userLoginId", LOGIN));
+        delegator.create("UserLoginSecurityGroup", UtilMisc.toMap("userLoginId", LOGIN, "groupId", "TENANT_CONTENT", "fromDate", UtilDateTime.nowTimestamp()));
+        assertTrue(ServiceUtil.isError(run("countryPackSaveSeller", "productStoreId", STORE, "fields", Map.of("legalName", "Other"))));
+        assertEquals("company", EntityQuery.use(delegator).from("StoreComplianceProfile").where("productStoreId", STORE).queryOne().getString("legalForm"));
+    }
 }

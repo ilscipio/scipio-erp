@@ -7658,6 +7658,162 @@ public class Entities {
     public interface DatevGeneralSettingEntity {}
 
     /**
+     * DATEV export - settings of one organization (header of the EXTF file, numbering of personal accounts).
+     */
+    @Entity(
+        name = "DatevExportSetting",
+        packageName = "com.ilscipio.scipio.accounting.external.datev",
+        title = "DATEV export - organization settings",
+        description = "DATEV export settings of one organization: consultant and client number, account length, personal accounts",
+        fields = {
+            @Field(name = "organizationPartyId", type = "id-ne"),
+            @Field(name = "consultantNumber", type = "id", description = "Beraternummer (1001-9999999)"),
+            @Field(name = "clientNumber", type = "id", description = "Mandantennummer (1-99999)"),
+            @Field(name = "accountLength", type = "numeric", description = "Sachkontenlänge (4-8); personal accounts are one digit longer"),
+            @Field(name = "chartCode", type = "id", description = "SKR field of the header, e.g. 03, 04, 07; empty for an own chart"),
+            @Field(name = "dictationCode", type = "id", description = "Diktatkürzel (2 characters)"),
+            @Field(name = "personalAccounts", type = "indicator", description = "Y = receivables and payables go to Debitor/Kreditor accounts of the party"),
+            @Field(name = "debtorFrom", type = "numeric", description = "First Debitor number; empty = 1 followed by zeros (10000 for length 4)"),
+            @Field(name = "creditorFrom", type = "numeric", description = "First Kreditor number; empty = 7 followed by zeros (70000 for length 4)"),
+            @Field(name = "foldTax", type = "indicator", description = "Y (default) = VAT entries go into the gross amount with a BU key; N = VAT entries as own rows"),
+            @Field(name = "lockBookings", type = "indicator", description = "Festschreibung of the batch (header field 31)"),
+            @Field(name = "fiscalYearStart", type = "short-varchar", description = "MMdd of the fiscal year start when no FISCAL_YEAR period exists; empty = 0101")
+        },
+        primaryKeys = {
+            @PrimaryKey(field = "organizationPartyId")
+        },
+        relations = {
+            @Relation(
+                type = RelationType.ONE,
+                relEntityName = "Party",
+                fkName = "DATEV_EXSET_ORG",
+                keyMaps = {
+                    @KeyMap(fieldName = "organizationPartyId", relFieldName = "partyId")
+                }
+            )
+        }
+    )
+    public interface DatevExportSettingEntity {}
+
+    /**
+     * DATEV export - the DATEV function of a GL account: automatic tax account (AUTO) or VAT account (TAX).
+     */
+    @Entity(
+        name = "DatevGlAccount",
+        packageName = "com.ilscipio.scipio.accounting.external.datev",
+        title = "DATEV export - GL account function",
+        description = "AUTO = DATEV automatic account (AM/AV): gross amount, no BU key; TAX = VAT account: its entries go into the gross amount of the base entries with taxKey",
+        fields = {
+            @Field(name = "glAccountId", type = "id-ne"),
+            @Field(name = "accountFunction", type = "id", description = "AUTO or TAX"),
+            @Field(name = "taxKey", type = "id", description = "BU-Schlüssel: for TAX the key of the base entries, for AUTO the key the automatic stands for"),
+            @Field(name = "taxRate", type = "fixed-point", description = "VAT rate in percent"),
+            @Field(name = "description", type = "description")
+        },
+        primaryKeys = {
+            @PrimaryKey(field = "glAccountId")
+        },
+        relations = {
+            @Relation(
+                type = RelationType.ONE,
+                relEntityName = "GlAccount",
+                fkName = "DATEV_GLACC_GLA",
+                keyMaps = {
+                    @KeyMap(fieldName = "glAccountId")
+                }
+            )
+        }
+    )
+    public interface DatevGlAccountEntity {}
+
+    /**
+     * DATEV export - the Debitor or Kreditor number of a party for one organization.
+     */
+    @Entity(
+        name = "DatevPartyAccount",
+        packageName = "com.ilscipio.scipio.accounting.external.datev",
+        title = "DATEV export - personal account of a party",
+        description = "Debitor (roleTypeId CUSTOMER) or Kreditor (roleTypeId SUPPLIER) number of a party for one organization",
+        fields = {
+            @Field(name = "organizationPartyId", type = "id-ne"),
+            @Field(name = "partyId", type = "id-ne"),
+            @Field(name = "roleTypeId", type = "id-ne", description = "CUSTOMER = Debitor, SUPPLIER = Kreditor"),
+            @Field(name = "accountNumber", type = "id-ne")
+        },
+        primaryKeys = {
+            @PrimaryKey(field = "organizationPartyId"),
+            @PrimaryKey(field = "partyId"),
+            @PrimaryKey(field = "roleTypeId")
+        },
+        relations = {
+            @Relation(
+                type = RelationType.ONE,
+                relEntityName = "Party",
+                title = "Organization",
+                fkName = "DATEV_PACC_ORG",
+                keyMaps = {
+                    @KeyMap(fieldName = "organizationPartyId", relFieldName = "partyId")
+                }
+            ),
+            @Relation(
+                type = RelationType.ONE,
+                relEntityName = "Party",
+                fkName = "DATEV_PACC_PTY",
+                keyMaps = {
+                    @KeyMap(fieldName = "partyId")
+                }
+            )
+        },
+        indexes = {
+            @Index(
+                name = "DATEV_PACC_NUM",
+                unique = true,
+                fields = {
+                    @IndexField(name = "organizationPartyId"),
+                    @IndexField(name = "accountNumber")
+                }
+            )
+        }
+    )
+    public interface DatevPartyAccountEntity {}
+
+    /**
+     * DATEV export - one exported Buchungsstapel. The transactions of a batch carry the AcctgTransAttribute DATEV_EXPORT_BATCH.
+     */
+    @Entity(
+        name = "DatevExportBatch",
+        packageName = "com.ilscipio.scipio.accounting.external.datev",
+        title = "DATEV export - exported batch",
+        description = "One exported Buchungsstapel; its transactions carry the AcctgTransAttribute DATEV_EXPORT_BATCH",
+        fields = {
+            @Field(name = "datevExportBatchId", type = "id-ne"),
+            @Field(name = "organizationPartyId", type = "id"),
+            @Field(name = "fromDate", type = "date-time"),
+            @Field(name = "thruDate", type = "date-time"),
+            @Field(name = "transCount", type = "numeric"),
+            @Field(name = "rowCount", type = "numeric"),
+            @Field(name = "debitTotal", type = "currency-amount"),
+            @Field(name = "fileName", type = "short-varchar"),
+            @Field(name = "createdDate", type = "date-time"),
+            @Field(name = "createdByUserLogin", type = "id-vlong")
+        },
+        primaryKeys = {
+            @PrimaryKey(field = "datevExportBatchId")
+        },
+        relations = {
+            @Relation(
+                type = RelationType.ONE,
+                relEntityName = "Party",
+                fkName = "DATEV_EXBAT_ORG",
+                keyMaps = {
+                    @KeyMap(fieldName = "organizationPartyId", relFieldName = "partyId")
+                }
+            )
+        }
+    )
+    public interface DatevExportBatchEntity {}
+
+    /**
      * DATEV - Metadata
      * DATEV - Metadata. If present, first CSV row. Don't be confused with the header row. (Should be the same for all data categories)
      */

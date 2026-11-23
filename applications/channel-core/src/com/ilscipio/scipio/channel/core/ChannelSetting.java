@@ -22,8 +22,8 @@ import java.util.Locale;
  * Settings of one channel: the row of ChannelSetting.
  *
  * <p>W1-08 decisions. One channel per marketplace and one channel account per marketplace: {@link #channelId} is
- * {@code <connectorId>-<marketplace>}, for example {@code ebay-us} and {@code ebay-de}. Each channel has its own
- * ProductStore, currency, price rule, stock rule, retention rule and hub account ({@link #accountId}).
+ * {@code <connectorId>-<marketplace>}, for example {@code ebay-us} and {@code ebay-de}. Many channels can share one
+ * ProductStore (MCH); each channel has its own currency, price rule, stock rule, retention rule and hub account ({@link #accountId}).
  * Currency and tax: {@link #currencyUomId} is the currency of the marketplace and {@link #pricesIncludeTax} says whether
  * the price that the buyer sees includes tax. Retention: {@link #retentionDays} and {@link #retentionFrom} say when
  * the buyer data of a channel order goes.</p>
@@ -55,6 +55,20 @@ public final class ChannelSetting {
     public final Integer retentionDays;
     public final RetentionFrom retentionFrom;
     public final boolean active;
+
+    /**
+     * MCH rule: many channels can share one product store, but one channel account belongs to one channel only.
+     * Returns the error text, or null when {@code s} can be saved.
+     */
+    public static String conflict(ChannelSetting s, java.util.List<ChannelSetting> all) {
+        for (ChannelSetting other : all) {
+            if (!s.channelId.equals(other.channelId) && s.accountId.equals(other.accountId)) {
+                return "The account " + s.accountId + " belongs to the channel " + other.channelId
+                        + ". Each marketplace has its own channel account.";
+            }
+        }
+        return null;
+    }
 
     public ChannelSetting(String connectorId, String marketplaceId, String productStoreId, String accountId,
             String currencyUomId, boolean pricesIncludeTax, String salesChannelEnumId, Integer retentionDays,

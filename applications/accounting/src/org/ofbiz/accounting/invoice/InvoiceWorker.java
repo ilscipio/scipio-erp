@@ -973,7 +973,7 @@ public final class InvoiceWorker {
      *         will not account for tax lines that do not contain a taxAuthPartyId)
      */
     public static Map<String, String> getInvoiceTaxRateProducts(GenericValue invoice) {
-        Map<String, String> result = new HashMap<String, String>();
+        Map<String, String> result = new java.util.LinkedHashMap<String, String>();
 
         if (invoice == null)
             throw new IllegalArgumentException("Invoice cannot be null.");
@@ -994,6 +994,11 @@ public final class InvoiceWorker {
             if (invoiceTaxItems != null) {
                 for (GenericValue invoiceItem : invoiceTaxItems) {
                     String taxAuthorityRateSeqId = invoiceItem.getString("taxAuthorityRateSeqId");
+                    // SCIPIO: 4.0.0: a tax item with a tax authority but without rate id was dropped (the transaction was unbalanced);
+                    // it gets a key of its own and the account of the tax authority (TaxAuthorityGlAccount)
+                    if (UtilValidate.isEmpty(taxAuthorityRateSeqId) && UtilValidate.isNotEmpty(invoiceItem.getString("taxAuthPartyId"))) {
+                        taxAuthorityRateSeqId = "_NA_" + invoiceItem.getString("taxAuthPartyId");
+                    }
                     if (UtilValidate.isNotEmpty(taxAuthorityRateSeqId)) {
                         if (!result.containsKey(taxAuthorityRateSeqId)) {
                             String taxGlAccountId = null;
@@ -1003,13 +1008,13 @@ public final class InvoiceWorker {
                             }
                             if (taxGlAccountId == null) {
                                 // if there is no TaxAuthorityRateProduct then try with TaxAuthorityGlAccount
-                                String organizationPartyId = invoice.getString("partyId");
+                                String organizationPartyId = invoice.getString("partyIdFrom"); // SCIPIO: 4.0.0: sales invoice: the organization is partyIdFrom (partyId is the customer)
                                 String taxAuthGeoId = invoiceItem.getString("taxAuthGeoId");
                                 String taxAuthPartyId = invoiceItem.getString("taxAuthPartyId");
                                 GenericValue taxAuthorityGlAccount = delegator.findOne("TaxAuthorityGlAccount", UtilMisc.toMap(
                                         "organizationPartyId", organizationPartyId, "taxAuthGeoId", taxAuthGeoId, "taxAuthPartyId", taxAuthPartyId), true);
                                 if (UtilValidate.isNotEmpty(taxAuthorityGlAccount)) {
-                                    taxGlAccountId = taxAuthorityGlAccount.getString("taxGlAccountId");
+                                    taxGlAccountId = taxAuthorityGlAccount.getString("glAccountId"); // SCIPIO: 4.0.0: TaxAuthorityGlAccount has glAccountId, not taxGlAccountId
                                 }
                                 // } else {
                                 // taxAuthGeos.add(taxAuthGeoId);
@@ -1062,7 +1067,16 @@ public final class InvoiceWorker {
         } catch (GenericEntityException e) {
             Debug.logError(e, module); // SCIPIO: 2018-08-13: remove printStackTrace
         }
-        return result;
+        // SCIPIO: 4.0.0: one key per GL account: the posting sums the tax of each account once per key, so two rates on the same
+        // account (e.g. two OSS rates of one country) doubled the VAT
+        Map<String, String> byAccount = new java.util.LinkedHashMap<>();
+        Set<String> accounts = new java.util.HashSet<>();
+        for (Map.Entry<String, String> e : result.entrySet()) {
+            if (accounts.add(e.getValue())) {
+                byAccount.put(e.getKey(), e.getValue());
+            }
+        }
+        return byAccount;
     }
 
     /**
@@ -1079,8 +1093,9 @@ public final class InvoiceWorker {
                         EntityCondition.makeCondition("invoiceId", invoice.getString("invoiceId")),
                         EntityCondition.makeCondition("invoiceItemTypeId", EntityOperator.IN,
                                 InvoiceWorker.getTaxableInvoiceItemTypeIds(delegator))), EntityOperator.AND);
-            invoiceTaxItems = delegator.findList("InvoiceItem", condition, null, null, null, false);
-            for (GenericValue invoiceItem : invoiceTaxItems) {
+            invoiceTaxItems = new ArrayList<>(delegator.findList("InvoiceItem", condition, null, null, null, false));
+            // SCIPIO: 4.0.0: iterate a copy; removing from the iterated list threw ConcurrentModificationException for every invoice with two tax rates
+            for (GenericValue invoiceItem : new ArrayList<>(invoiceTaxItems)) {
                 String taxGlAccountId = null;
                 // TODO: getTaxGlAccountForInvoiceItem(invoiceTaxItem);
                 GenericValue taxAuthorityRateProduct = invoiceItem.getRelatedOne("TaxAuthorityRateProduct", true);
@@ -1089,13 +1104,13 @@ public final class InvoiceWorker {
                 }
                 if (taxGlAccountId == null) {
                     // if there is no TaxAuthorityRateProduct then try with TaxAuthorityGlAccount
-                    String organizationPartyId = invoice.getString("partyId");
+                    String organizationPartyId = invoice.getString("partyIdFrom"); // SCIPIO: 4.0.0: sales invoice: the organization is partyIdFrom (partyId is the customer)
                     String taxAuthGeoId = invoiceItem.getString("taxAuthGeoId");
                     String taxAuthPartyId = invoiceItem.getString("taxAuthPartyId");
                     GenericValue taxAuthorityGlAccount = delegator.findOne("TaxAuthorityGlAccount", UtilMisc.toMap(
                             "organizationPartyId", organizationPartyId, "taxAuthGeoId", taxAuthGeoId, "taxAuthPartyId", taxAuthPartyId), true);
                     if (UtilValidate.isNotEmpty(taxAuthorityGlAccount)) {
-                        taxGlAccountId = taxAuthorityGlAccount.getString("taxGlAccountId");
+                        taxGlAccountId = taxAuthorityGlAccount.getString("glAccountId"); // SCIPIO: 4.0.0: TaxAuthorityGlAccount has glAccountId, not taxGlAccountId
                     }
                 }
                 if (taxGlAccountId != null && !taxGlAccountId.equals(glAccountId)) {
@@ -1125,13 +1140,13 @@ public final class InvoiceWorker {
                 }
                 if (taxGlAccountId == null) {
                     // if there is no TaxAuthorityRateProduct then try with TaxAuthorityGlAccount
-                    String organizationPartyId = invoice.getString("partyId");
+                    String organizationPartyId = invoice.getString("partyIdFrom"); // SCIPIO: 4.0.0: sales invoice: the organization is partyIdFrom (partyId is the customer)
                     String taxAuthGeoId = orderAdjustment.getString("taxAuthGeoId");
                     String taxAuthPartyId = orderAdjustment.getString("taxAuthPartyId");
                     GenericValue taxAuthorityGlAccount = invoice.getDelegator().findOne("TaxAuthorityGlAccount", UtilMisc.toMap(
                             "organizationPartyId", organizationPartyId, "taxAuthGeoId", taxAuthGeoId, "taxAuthPartyId", taxAuthPartyId), true);
                     if (UtilValidate.isNotEmpty(taxAuthorityGlAccount)) {
-                        taxGlAccountId = taxAuthorityGlAccount.getString("taxGlAccountId");
+                        taxGlAccountId = taxAuthorityGlAccount.getString("glAccountId"); // SCIPIO: 4.0.0: TaxAuthorityGlAccount has glAccountId, not taxGlAccountId
                     }
                 }
                 if (taxGlAccountId != null && !taxGlAccountId.equals(glAccountId)) {

@@ -168,6 +168,26 @@ public final class CountryPackServiceImpl {
         }
     }
 
+    public static Map<String, Object> saveSeller(DispatchContext dctx, Map<String, ? extends Object> context) {
+        if (!allowed(dctx, context, true)) {
+            return denied(true);
+        }
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> fields = (Map<String, Object>) context.get("fields");
+            List<String> changed = engine(dctx.getDelegator(), login(context)).saveSeller((String) context.get("productStoreId"), fields);
+            Map<String, Object> result = ServiceUtil.returnSuccess(changed.isEmpty() ? "The profile has these values already"
+                    : "Saved " + String.join(", ", changed));
+            result.put("changed", changed);
+            return result;
+        } catch (IllegalArgumentException e) {
+            return ServiceUtil.returnError(e.getMessage());
+        } catch (RuntimeException e) {
+            Debug.logError(e, "Could not save the seller profile", module);
+            return ServiceUtil.returnError("Could not save the seller profile: " + e.getMessage());
+        }
+    }
+
     public static Map<String, Object> upgradeAll(DispatchContext dctx, Map<String, ? extends Object> context) {
         if (!isAdminOrOperator(dctx, context)) {
             return ServiceUtil.returnError("Permission COUNTRYPACK_ADMIN or the group SCIPIO_OPS is required.");

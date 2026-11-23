@@ -198,6 +198,7 @@ the Apache License, version 2.0, as stated above.
     <WebSiteContentType webSiteContentTypeId="BLOG_ROOT" description="Blog Root" hasTable="N" parentTypeId=""/>
     -->
     <WebSiteContentType webSiteContentTypeId="DEFAULT_PAGE" description="Default Page" hasTable="N" parentTypeId=""/>
+    <WebSiteContentType webSiteContentTypeId="SHOP_PAGE" description="Storefront page (About, own pages), shown by the request shopPage" hasTable="N" parentTypeId=""/>
     <!-- SCIPIO: Unneeded
     <WebSiteContentType webSiteContentTypeId="FORUM_ROOT" description="Forum Root" hasTable="N" parentTypeId=""/>
     -->

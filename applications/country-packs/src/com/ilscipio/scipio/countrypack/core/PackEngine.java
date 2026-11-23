@@ -305,6 +305,113 @@ public final class PackEngine {
         return updated;
     }
 
+    /**
+     * The fields of the compliance profile that the seller form fills, with the longest value of each (the field type of
+     * StoreComplianceProfile). The pack targets name most of them; the address comes in parts (addressLine, postalCode, city).
+     */
+    public static final Map<String, Integer> SELLER_FIELDS;
+    /** The values of legalForm (the choice of the packs DE and AT). */
+    public static final Set<String> LEGAL_FORMS = Set.of("sole_trader", "company");
+
+    static {
+        Map<String, Integer> f = new LinkedHashMap<>();
+        f.put("legalName", 100);
+        f.put("legalForm", 20);
+        f.put("addressLine", 255);
+        f.put("postalCode", 60);
+        f.put("city", 100);
+        f.put("countryGeoId", 20);
+        f.put("contactEmail", 255);
+        f.put("contactPhone", 60);
+        f.put("vatId", 60);
+        f.put("registerCourt", 100);
+        f.put("registerNumber", 60);
+        f.put("representedBy", 255);
+        f.put("supervisoryAuthority", 255);
+        SELLER_FIELDS = java.util.Collections.unmodifiableMap(f);
+    }
+
+    /**
+     * Writes the seller form into the compliance profile of the store. Only the fields of {@link #SELLER_FIELDS}; an empty value
+     * clears the field; a field that the call does not name stays.
+     *
+     * @return the fields that changed
+     */
+    public List<String> saveSeller(String storeId, Map<String, ?> fields) {
+        if (storeId == null || !store.storeExists(storeId)) {
+            throw new IllegalArgumentException("Store " + storeId + " does not exist");
+        }
+        Map<String, String> clean = new LinkedHashMap<>();
+        for (Map.Entry<String, ?> e : fields.entrySet()) {
+            Integer max = SELLER_FIELDS.get(e.getKey());
+            if (max == null) {
+                throw new IllegalArgumentException("The field " + e.getKey() + " is not a seller field of the compliance profile");
+            }
+            String v = e.getValue() == null ? null : e.getValue().toString().trim();
+            if (v != null && v.isEmpty()) {
+                v = null;
+            }
+            if (v != null && v.length() > max) {
+                throw new IllegalArgumentException("The field " + e.getKey() + " is longer than " + max + " characters");
+            }
+            if (v != null && "legalForm".equals(e.getKey()) && !LEGAL_FORMS.contains(v)) {
+                throw new IllegalArgumentException("legalForm is sole_trader or company");
+            }
+            clean.put(e.getKey(), v);
+        }
+        synchronized (lock(storeId)) {
+            String geo = clean.get("countryGeoId");
+            if (geo != null) {
+                // a profile without jurisdictions changes the checklist, the legal links and the consent regime: the home country
+                // gives them (the pack of the country when there is one, else EU and the country, or the country alone)
+                Pack pack = packOfCountry(geo);
+                if (pack != null) {
+                    store.mergeProfile(storeId, pack.jurisdictions(), pack.profile());
+                } else {
+                    String cc = iso2(geo);
+                    if (cc != null) {
+                        boolean eu = EU_COUNTRIES.contains(cc);
+                        store.mergeProfile(storeId, eu ? List.of("EU", cc) : List.of(cc), eu ? Map.of("consentMode", "EU_OPT_IN") : Map.of());
+                    }
+                }
+            }
+            return store.saveSellerProfile(storeId, clean);
+        }
+    }
+
+    /** The EU member states (ISO 3166 alpha-2): a home country without a pack in the EU gets the jurisdiction EU. */
+    static final Set<String> EU_COUNTRIES = Set.of("AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE",
+            "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK");
+
+    /** The pack of the country with this Geo id (DEU), or null. */
+    private Pack packOfCountry(String geoId) {
+        String cc = iso2(geoId);
+        for (Pack p : registry.all()) {
+            if (cc != null && cc.equalsIgnoreCase(p.country())) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** DEU gives DE; a two-letter code stays; an unknown code gives null. */
+    static String iso2(String geoId) {
+        String g = geoId.trim().toUpperCase(java.util.Locale.ROOT);
+        if (g.length() == 2) {
+            return g;
+        }
+        for (String cc : java.util.Locale.getISOCountries()) {
+            try {
+                if (new java.util.Locale("", cc).getISO3Country().equals(g)) {
+                    return cc;
+                }
+            } catch (java.util.MissingResourceException e) {
+                // a code without an alpha-3 form
+            }
+        }
+        return null;
+    }
+
     private static boolean changed(PackStore.TaskRow r, Pack.Task t) {
         return r.required() != t.required() || !java.util.Objects.equals(r.title(), t.title()) || !java.util.Objects.equals(r.detail(), t.detail())
                 || !java.util.Objects.equals(r.link(), t.link()) || !java.util.Objects.equals(r.numberLabel(), t.numberLabel());

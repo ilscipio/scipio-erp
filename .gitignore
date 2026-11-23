@@ -64,6 +64,7 @@ desktop.ini
 # unit test runs of framework components write logs here
 /framework/*/runtime/
 /applications/acp/runtime/
+/applications/*/runtime/
 
 # ACP product feed files (runtime/acp/feed/<productStoreId>/)
 /runtime/acp/

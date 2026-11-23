@@ -1,0 +1,29 @@
+{
+  "rateOptions": [
+    {
+      "totalBasePrice": 52.45,
+      "totalPrice": 55.95,
+      "rates": [
+        {
+          "description": "Priority Mail Express International",
+          "priceType": "COMMERCIAL",
+          "price": 52.45,
+          "weight": 1.2,
+          "dimWeight": 0.0,
+          "fees": [],
+          "startDate": "2025-07-13",
+          "endDate": "",
+          "mailClass": "PRIORITY_MAIL_EXPRESS_INTERNATIONAL",
+          "zone": "1",
+          "processingCategory": "NON_MACHINABLE",
+          "rateIndicator": "PA",
+          "destinationEntryFacilityType": "NONE",
+          "SKU": "IPXX0XXXXX00001"
+        }
+      ],
+      "extraServices": [
+        { "extraService": "955", "name": "Return Receipt", "priceType": "COMMERCIAL", "price": 3.50, "SKU": "IXRR0XXXXXX0000" }
+      ]
+    }
+  ]
+}

@@ -65,6 +65,28 @@ public class CountryPackServices {
     public interface CountryPackCompleteTask {}
 
     @Service(
+        name = "countryPackSaveSeller",
+        engine = "java",
+        location = IMPL,
+        invoke = "saveSeller",
+        description = "Writes the seller form into the compliance profile of the store: legal name, legal form, address, contact, VAT ID, "
+                + "register. An empty value clears the field; a field that the call does not name stays. Makes the profile when it is missing.",
+        auth = "true",
+        // R5e: the same write permissions as the other services of the packs (COUNTRYPACK_UPDATE or SETUP_ADMIN, which a TENANT_OWNER
+        // holds); declared here, so the MCP gate leaves the check to the service and does not ask for the base permission _UPDATE
+        permissions = {@Permissions(joinType = "OR", permissions = {@Permission(permission = "COUNTRYPACK", action = "_UPDATE"),
+                @Permission(permission = "SETUP", action = "_ADMIN")})},
+        attributes = {
+            @Attribute(name = "productStoreId", type = "String", mode = "IN", optional = "false"),
+            @Attribute(name = "fields", type = "Map", mode = "IN", optional = "false", description = "Profile field to value: legalName, legalForm "
+                    + "(sole_trader or company), addressLine, postalCode, city, countryGeoId, contactEmail, contactPhone, vatId, registerCourt, "
+                    + "registerNumber, representedBy, supervisoryAuthority"),
+            @Attribute(name = "changed", type = "List", mode = "OUT", optional = "true", description = "The fields that changed")
+        }
+    )
+    public interface CountryPackSaveSeller {}
+
+    @Service(
         name = "countryPackUpgradeAll",
         engine = "java",
         location = IMPL,

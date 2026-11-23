@@ -1,0 +1,16 @@
+{
+  "firm": "ABC CORP",
+  "address": {
+    "streetAddress": "3120 M ST NW",
+    "streetAddressAbbreviation": "3120 M ST NW",
+    "secondaryAddress": "STE 4",
+    "city": "WASHINGTON",
+    "cityAbbreviation": "WASHINGTON",
+    "state": "DC",
+    "ZIPCode": "20007",
+    "ZIPPlus4": "3702"
+  },
+  "additionalInfo": { "deliveryPoint": "20", "carrierRoute": "C006", "DPVConfirmation": "Y", "DPVCMRA": "N", "business": "Y", "centralDeliveryPoint": "N", "vacant": "N" },
+  "corrections": [ { "code": "32", "text": "Default address: The address you entered was found but more information is needed." } ],
+  "matches": [ { "code": "31", "text": "Single Response - exact match" } ]
+}

@@ -53,7 +53,7 @@ public class Shipment_upsServices {
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.ups.UpsServices",
         invoke = "upsShipmentConfirm",
-        description = "UPS Shipment Confirm",
+        description = "UPS Shipment Confirm. REST: one Shipping API call makes the shipment and the labels. Status becomes SHRSCS_CONFIRMED",
         auth = "true",
         entityAttributes = {
             @EntityAttributes(entityName = "ShipmentRouteSegment", mode = "IN", include = "pk")
@@ -69,7 +69,7 @@ public class Shipment_upsServices {
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.ups.UpsServices",
         invoke = "upsShipmentAccept",
-        description = "UPS Shipment Accept",
+        description = "UPS Shipment Accept. REST: no UPS call. Checks the labels from the confirm and sets SHRSCS_ACCEPTED",
         auth = "true",
         entityAttributes = {
             @EntityAttributes(entityName = "ShipmentRouteSegment", mode = "IN", include = "pk")
@@ -117,7 +117,7 @@ public class Shipment_upsServices {
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.ups.UpsServices",
         invoke = "upsEmailReturnLabel",
-        description = "Email UPS Retrun Label",
+        description = "DEPRECATED (UPS REST has no return label e-mail): returns an error. Email UPS Return Label",
         auth = "true",
         entityAttributes = {
             @EntityAttributes(entityName = "ShipmentRouteSegment", mode = "IN", include = "pk")

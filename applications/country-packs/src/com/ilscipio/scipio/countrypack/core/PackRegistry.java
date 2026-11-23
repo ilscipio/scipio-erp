@@ -112,6 +112,18 @@ public final class PackRegistry {
             }
         }
         ids.clear();
+        for (Pack.SellerField f : p.sellerFields()) {
+            if (f.id == null || f.id.isBlank() || !ids.add(f.id)) {
+                out.add("seller field id missing or duplicate: " + f.id);
+            }
+            if (!List.of("text", "choice").contains(f.type())) {
+                out.add("seller field " + f.id + " has an unknown type " + f.type());
+            }
+            if ("choice".equals(f.type()) != !f.options().isEmpty()) {
+                out.add("seller field " + f.id + ": a choice has options, a text has none");
+            }
+        }
+        ids.clear();
         for (Pack.Template t : p.legalTemplates()) {
             if (t.slug() == null || t.docTypeId() == null || !ids.add(t.slug())) {
                 out.add("template slug or docTypeId missing or duplicate: " + t.slug());

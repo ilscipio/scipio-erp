@@ -2432,6 +2432,45 @@ public class FacilityControllerDef {
         }
 
         @Request(
+            uri = "dhlDeShipmentCreate",
+            controller = "facility",
+            secure = "true",
+            auth = "true"
+        )
+        @Response(name = "success", type = "request-redirect", value = "EditShipmentRouteSegments")
+        @Response(name = "error", type = "view", value = "EditShipmentRouteSegments")
+        @Event(type = "service", invoke = "dhlDeShipmentCreate")
+        public static String dhlDeShipmentCreate(HttpServletRequest request, HttpServletResponse response) throws Exception {
+            return "success"; // Event handled by @Event annotation
+        }
+
+        @Request(
+            uri = "dhlDeShipmentDelete",
+            controller = "facility",
+            secure = "true",
+            auth = "true"
+        )
+        @Response(name = "success", type = "request-redirect", value = "EditShipmentRouteSegments")
+        @Response(name = "error", type = "view", value = "EditShipmentRouteSegments")
+        @Event(type = "service", invoke = "dhlDeShipmentDelete")
+        public static String dhlDeShipmentDelete(HttpServletRequest request, HttpServletResponse response) throws Exception {
+            return "success"; // Event handled by @Event annotation
+        }
+
+        @Request(
+            uri = "dhlDeLabelGet",
+            controller = "facility",
+            secure = "true",
+            auth = "true"
+        )
+        @Response(name = "success", type = "request-redirect", value = "EditShipmentRouteSegments")
+        @Response(name = "error", type = "view", value = "EditShipmentRouteSegments")
+        @Event(type = "service", invoke = "dhlDeLabelGet")
+        public static String dhlDeLabelGet(HttpServletRequest request, HttpServletResponse response) throws Exception {
+            return "success"; // Event handled by @Event annotation
+        }
+
+        @Request(
             uri = "viewShipmentPackageRouteSegLabelImage",
             controller = "facility",
             secure = "true",
@@ -2703,6 +2742,19 @@ public class FacilityControllerDef {
         @Response(name = "error", type = "view", value = "EditShipmentGatewayConfig")
         @Event(type = "service", invoke = "updateShipmentGatewayConfigDhl")
         public static String updateShipmentGatewayConfigDhl(HttpServletRequest request, HttpServletResponse response) throws Exception {
+            return "success"; // Event handled by @Event annotation
+        }
+
+        @Request(
+            uri = "UpdateShipmentGatewayConfigDhlDe",
+            controller = "facility",
+            secure = "true",
+            auth = "true"
+        )
+        @Response(name = "success", type = "view", value = "EditShipmentGatewayConfig")
+        @Response(name = "error", type = "view", value = "EditShipmentGatewayConfig")
+        @Event(type = "service", invoke = "updateShipmentGatewayConfigDhlDe")
+        public static String updateShipmentGatewayConfigDhlDe(HttpServletRequest request, HttpServletResponse response) throws Exception {
             return "success"; // Event handled by @Event annotation
         }
 

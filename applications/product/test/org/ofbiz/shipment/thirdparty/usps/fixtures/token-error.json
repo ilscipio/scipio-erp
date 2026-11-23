@@ -1,0 +1,4 @@
+{
+  "error": "invalid_client",
+  "error_description": "Client identifier is invalid or client secret is wrong"
+}

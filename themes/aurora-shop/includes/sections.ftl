@@ -364,7 +364,17 @@ Parameters are strings, so CMS attributes pass straight through. Merchant values
           <div class="as-tile as-tile--global">
             <span class="as-tile-kind">${asH("KindGlobalLang")}</span>
             <span class="as-tile-switch">
-              <#list ["en", "de"] as l><a class="as-pill<#if l == lang> is-on</#if>" href="<@ofbizUrl>setSessionLocale?newLocale=${l}</@ofbizUrl>" lang="${l}"<#if l == lang> aria-current="true"</#if>>${(l == "de")?then("Deutsch", "English")}</a></#list>
+              <#-- the store locales (ProductStore.localeStrings); a store without the list shows en and de -->
+              <#local asStoreRef = Static["org.ofbiz.product.store.ProductStoreWorker"].getProductStore(request)!>
+              <#local asLocaleList = (asStoreRef.getJsonList("localeStrings"))![]>
+              <#if !asLocaleList?has_content><#local asLocaleList = ["en", "de"]></#if>
+              <#local fullLang = (locale.toString())!lang>
+              <#list asLocaleList as lcode>
+                <#local l = lcode?string>
+                <#local lloc = Static["org.ofbiz.base.util.UtilMisc"].parseLocale(l)>
+                <#local lname = (lloc.getDisplayName(lloc))!l>
+                <a class="as-pill<#if l == fullLang || (l == lang && !asLocaleList?seq_contains(fullLang)) > is-on</#if>" href="<@ofbizUrl>setSessionLocale?newLocale=${l}</@ofbizUrl>" lang="${l?replace("_", "-")}"<#if l == fullLang || (l == lang && !asLocaleList?seq_contains(fullLang))> aria-current="true"</#if>>${lname?cap_first}</a>
+              </#list>
             </span>
             <span class="as-tile-body"><span class="as-tile-text">${asH("KindGlobalLangText")}</span></span>
           </div>

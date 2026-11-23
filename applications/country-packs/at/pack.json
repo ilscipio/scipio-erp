@@ -17,7 +17,8 @@
     "euOrderButton": "Y"
   },
   "sellerFields": [
-    {"id": "legalForm", "label": "Legal form and company name (for example GmbH, e.U.)", "required": true, "target": "StoreComplianceProfile.legalName"},
+    {"id": "legalForm", "label": "Sole trader or company", "type": "choice", "options": ["sole_trader", "company"], "required": true, "target": "StoreComplianceProfile.legalForm"},
+    {"id": "legalName", "label": "Legal name (a company with its legal form, for example GmbH or e.U.)", "required": true, "target": "StoreComplianceProfile.legalName"},
     {"id": "address", "label": "Address of the seat", "required": true, "target": "StoreComplianceProfile.addressLine"},
     {"id": "contact", "label": "E-mail and phone", "required": true, "target": "StoreComplianceProfile.contactEmail"},
     {"id": "register", "label": "Firmenbuchnummer and Firmenbuchgericht (companies)", "required": false, "target": "StoreComplianceProfile.registerNumber"},

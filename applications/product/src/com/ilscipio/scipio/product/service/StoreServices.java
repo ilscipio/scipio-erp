@@ -1064,4 +1064,106 @@ public class StoreServices {
     )
     public interface SetProductStoreLocaleStringsToDefault {}
 
+    // SCIPIO: CORE: settings of a store as ProductStoreAttribute rows (for example the brand colours shop.brand.main); no generic entity write needed
+
+    @Service(
+        name = "setProductStoreAttribute",
+        engine = "java",
+        location = "com.ilscipio.scipio.product.service.StoreServices",
+        invoke = "setProductStoreAttribute",
+        description = "Sets one ProductStoreAttribute of a store (the row of the attribute name is updated, or created). Needs the permission PRODUCTSTORE_ATTR_UPDATE.",
+        auth = "true",
+        attributes = {
+            @Attribute(name = "productStoreId", type = "String", mode = "IN", optional = "false"),
+            @Attribute(name = "attrName", type = "String", mode = "IN", optional = "false"),
+            @Attribute(name = "attrValue", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "attrType", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "created", type = "Boolean", mode = "OUT", optional = "true")
+        }
+    )
+    public interface SetProductStoreAttribute {}
+
+    @Service(
+        name = "getProductStoreAttributes",
+        engine = "java",
+        location = "com.ilscipio.scipio.product.service.StoreServices",
+        invoke = "getProductStoreAttributes",
+        description = "Reads the ProductStoreAttribute rows of a store, optionally only the names that start with namePrefix, as the map attributes {attrName: attrValue}. "
+                + "Needs the permission PRODUCTSTORE_ATTR_UPDATE or CATALOG_VIEW.",
+        auth = "true",
+        attributes = {
+            @Attribute(name = "productStoreId", type = "String", mode = "IN", optional = "false"),
+            @Attribute(name = "namePrefix", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "attributes", type = "Map", mode = "OUT", optional = "true")
+        }
+    )
+    public interface GetProductStoreAttributes {}
+
+    public static java.util.Map<String, Object> setProductStoreAttribute(org.ofbiz.service.DispatchContext dctx, java.util.Map<String, ? extends Object> context) {
+        org.ofbiz.entity.GenericValue userLogin = (org.ofbiz.entity.GenericValue) context.get("userLogin");
+        if (!dctx.getSecurity().hasEntityPermission("PRODUCTSTORE", "_ATTR_UPDATE", userLogin)) {
+            return org.ofbiz.service.ServiceUtil.returnError("Permission PRODUCTSTORE_ATTR_UPDATE is required.");
+        }
+        String storeId = (String) context.get("productStoreId");
+        String name = (String) context.get("attrName");
+        String value = (String) context.get("attrValue");
+        String type = (String) context.get("attrType");
+        if (name == null || name.isBlank() || name.length() > 255) {
+            return org.ofbiz.service.ServiceUtil.returnError("attrName is required (up to 255 characters).");
+        }
+        // only the store settings of the shop (names shop.*), a short value, and a hex colour or an empty value for shop.brand.*
+        if (!name.matches("shop[.][A-Za-z0-9._-]{1,100}")) {
+            return org.ofbiz.service.ServiceUtil.returnError("attrName must start with shop. and use letters, digits, dot, dash and underscore only.");
+        }
+        if (value != null && value.length() > 255) {
+            return org.ofbiz.service.ServiceUtil.returnError("attrValue is up to 255 characters.");
+        }
+        if (name.startsWith("shop.brand.") && value != null && !value.isEmpty() && !value.matches("#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}")) {
+            return org.ofbiz.service.ServiceUtil.returnError("A brand colour is a hex value such as #7a1e16, or empty.");
+        }
+        org.ofbiz.entity.Delegator delegator = dctx.getDelegator();
+        try {
+            if (delegator.findOne("ProductStore", false, "productStoreId", storeId) == null) {
+                return org.ofbiz.service.ServiceUtil.returnError("Product store not found: " + storeId);
+            }
+            org.ofbiz.entity.GenericValue row = org.ofbiz.entity.util.EntityQuery.use(delegator).from("ProductStoreAttribute")
+                    .where("productStoreId", storeId, "attrName", name).queryFirst();
+            java.util.Map<String, Object> out = org.ofbiz.service.ServiceUtil.returnSuccess();
+            if (row != null) {
+                row.set("attrValue", value == null ? "" : value);
+                row.store();
+                out.put("created", Boolean.FALSE);
+            } else {
+                delegator.makeValue("ProductStoreAttribute", "productStoreId", storeId, "attrName", name,
+                        "attrType", type == null || type.isBlank() ? "STRING" : type, "attrValue", value == null ? "" : value).create();
+                out.put("created", Boolean.TRUE);
+            }
+            return out;
+        } catch (org.ofbiz.entity.GenericEntityException e) {
+            return org.ofbiz.service.ServiceUtil.returnError("Setting the store attribute failed: " + e.getMessage());
+        }
+    }
+
+    public static java.util.Map<String, Object> getProductStoreAttributes(org.ofbiz.service.DispatchContext dctx, java.util.Map<String, ? extends Object> context) {
+        org.ofbiz.entity.GenericValue userLogin = (org.ofbiz.entity.GenericValue) context.get("userLogin");
+        if (!dctx.getSecurity().hasEntityPermission("PRODUCTSTORE", "_ATTR_UPDATE", userLogin)
+                && !dctx.getSecurity().hasEntityPermission("CATALOG", "_VIEW", userLogin)) {
+            return org.ofbiz.service.ServiceUtil.returnError("Permission PRODUCTSTORE_ATTR_UPDATE or CATALOG_VIEW is required.");
+        }
+        String storeId = (String) context.get("productStoreId");
+        String prefix = (String) context.get("namePrefix");
+        try {
+            java.util.Map<String, Object> attrs = new java.util.LinkedHashMap<>();
+            for (org.ofbiz.entity.GenericValue row : org.ofbiz.entity.util.EntityQuery.use(dctx.getDelegator()).from("ProductStoreAttribute")
+                    .where("productStoreId", storeId).orderBy("attrName").queryList()) {
+                String n = row.getString("attrName");
+                if (prefix == null || prefix.isEmpty() || n.startsWith(prefix)) attrs.put(n, row.getString("attrValue"));
+            }
+            java.util.Map<String, Object> out = org.ofbiz.service.ServiceUtil.returnSuccess();
+            out.put("attributes", attrs);
+            return out;
+        } catch (org.ofbiz.entity.GenericEntityException e) {
+            return org.ofbiz.service.ServiceUtil.returnError("Reading the store attributes failed: " + e.getMessage());
+        }
+    }
 }

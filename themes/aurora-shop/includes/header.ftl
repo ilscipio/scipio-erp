@@ -37,8 +37,14 @@ SCIPIO: 4.0.0: Aurora Shop header - the head assets, the body tag and the store 
     <#if layoutSettings.VT_SHORTCUT_ICON?has_content>
         <link rel="shortcut icon" href="<@ofbizContentUrl>${raw(layoutSettings.VT_SHORTCUT_ICON.get(0))}</@ofbizContentUrl>" />
     </#if>
-    <link rel="preload" href="<@ofbizContentUrl>/aurora/fonts/geist-latin-wght-normal.woff2</@ofbizContentUrl>" as="font" type="font/woff2" crossorigin/>
-    <link rel="preload" href="<@ofbizContentUrl>/aurora/fonts/bricolage-grotesque-latin-wght-normal.woff2</@ofbizContentUrl>" as="font" type="font/woff2" crossorigin/>
+    <#-- font preload: VT_FONT_PRELOAD theme resources (woff2 URLs); the two Aurora fonts when the theme sets none -->
+    <#assign asPreloadFonts = layoutSettings.VT_FONT_PRELOAD![]>
+    <#if !asPreloadFonts?has_content>
+        <#assign asPreloadFonts = ["/aurora/fonts/geist-latin-wght-normal.woff2", "/aurora/fonts/bricolage-grotesque-latin-wght-normal.woff2"]>
+    </#if>
+    <#list asPreloadFonts as asFont>
+    <link rel="preload" href="<@ofbizContentUrl>${raw(asFont)}</@ofbizContentUrl>" as="font" type="font/woff2" crossorigin/>
+    </#list>
     <#if layoutSettings.VT_STYLESHEET?has_content>
         <#list layoutSettings.VT_STYLESHEET as styleSheet>
             <link rel="stylesheet" href="<@ofbizContentUrl>${raw(styleSheet)}</@ofbizContentUrl>" type="text/css"/>
@@ -106,7 +112,13 @@ SCIPIO: 4.0.0: Aurora Shop header - the head assets, the body tag and the store 
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
     </button>
     <a class="as-logo" href="<@ofbizUrl>main</@ofbizUrl>">
-      <img src="<@ofbizContentUrl>/aurora/images/scipio-logo-small.svg</@ofbizContentUrl>" alt="" width="24" height="28"/>
+      <#-- the store logo (ProductStore.oldHeaderLogo) when set, else the Scipio mark -->
+      <#assign asStoreLogo = (asStore.oldHeaderLogo)!"">
+      <#if asStoreLogo?has_content>
+        <img class="as-logo-img" src="<@ofbizContentUrl>${escapeVal(asStoreLogo, "html")}</@ofbizContentUrl>" alt="" height="28"/>
+      <#else>
+        <img src="<@ofbizContentUrl>/aurora/images/scipio-logo-small.svg</@ofbizContentUrl>" alt="" width="24" height="28"/>
+      </#if>
       <span class="as-wordmark">${asStoreName}</span>
     </a>
     <nav class="as-nav" id="as-nav" aria-label="${uiLabelMap.ProductCategories!"Categories"}">
@@ -127,6 +139,8 @@ SCIPIO: 4.0.0: Aurora Shop header - the head assets, the body tag and the store 
       <input type="hidden" name="SEARCH_CATALOG_ID" value="${asCatalogId!}"/>
     </form>
     <div class="as-actions">
+      <#-- hook: templates that a theme or kit lists as VT_HDR_ACTIONS_TMPLT (for example the language switch), on every page -->
+      <#list (layoutSettings.VT_HDR_ACTIONS_TMPLT![]) as asHook><#include raw(asHook)></#list>
       <#assign asUserIcon><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></#assign>
       <#if userHasAccount>
         <#-- the account menu: every page of the customer account and sign out (details/summary, closes on an outside click) -->

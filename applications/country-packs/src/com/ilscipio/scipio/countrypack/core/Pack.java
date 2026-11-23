@@ -135,12 +135,26 @@ public final class Pack {
         return scope == null || "any".equals(scope) || role.scope().equals(scope);
     }
 
-    /** A field that the seller fills in (legal form, register number ...). {@code target} names the place: an entity field. */
+    /**
+     * A field that the seller fills in (legal form, register number ...). {@code target} names the place: an entity field.
+     * {@code type}: text (the default) or choice; a choice has its values in {@code options} (for example sole_trader, company).
+     */
     public static final class SellerField {
         public String id;
         public String label;
         public boolean required;
         public String target;
+        public String type;
+        public List<String> options;
+
+        /** The type of the field: text when the pack gives none. */
+        public String type() {
+            return type == null || type.isBlank() ? "text" : type;
+        }
+
+        public List<String> options() {
+            return nn(options);
+        }
     }
 
     /**

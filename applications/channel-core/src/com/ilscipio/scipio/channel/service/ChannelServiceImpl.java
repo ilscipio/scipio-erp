@@ -16,6 +16,7 @@
  */
 package com.ilscipio.scipio.channel.service;
 
+import com.ilscipio.scipio.channel.core.FlatJson;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -53,6 +54,7 @@ import com.ilscipio.scipio.channel.core.MarketplaceDefaults;
 import com.ilscipio.scipio.channel.core.OrderIntake;
 import com.ilscipio.scipio.channel.core.OutboxEvent;
 import com.ilscipio.scipio.channel.core.OutboxEvents;
+import com.ilscipio.scipio.channel.core.OwnCategoryTree;
 import com.ilscipio.scipio.channel.core.PausedStockSource;
 import com.ilscipio.scipio.channel.core.PricePolicy;
 import com.ilscipio.scipio.channel.core.RetentionRun;
@@ -187,19 +189,10 @@ public final class ChannelServiceImpl {
             ChannelSetting s = new ChannelSetting(connectorId, marketplaceId, (String) context.get("productStoreId"),
                     (String) context.get("accountId"), currency, incl, salesChannel, days, from, active);
 
-            // one product store for each channel, one hub account for each marketplace
-            for (GenericValue other : EntityQuery.use(dctx.getDelegator()).from("ChannelSetting").queryList()) {
-                if (channelId.equals(other.getString("channelId"))) {
-                    continue;
-                }
-                if (s.productStoreId.equals(other.getString("productStoreId"))) {
-                    return ServiceUtil.returnError("The product store " + s.productStoreId + " belongs to the channel "
-                            + other.getString("channelId") + ". Each channel has its own product store.");
-                }
-                if (s.accountId.equals(other.getString("accountId"))) {
-                    return ServiceUtil.returnError("The account " + s.accountId + " belongs to the channel "
-                            + other.getString("channelId") + ". Each marketplace has its own channel account.");
-                }
+            // many channels share one product store (MCH); one hub account belongs to one channel
+            String conflict = ChannelSetting.conflict(s, store.allSettings());
+            if (conflict != null) {
+                return ServiceUtil.returnError(conflict);
             }
             store.saveSetting(s);
             if (context.get("buffer") != null || context.get("maxQuantity") != null) {
@@ -211,8 +204,9 @@ public final class ChannelServiceImpl {
             Map<String, Object> result = ServiceUtil.returnSuccess();
             result.put("channelId", channelId);
             return result;
-        } catch (IllegalArgumentException | GenericEntityException e) {
-            return ServiceUtil.returnError(e.getMessage());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // IllegalStateException: the store wraps an entity error (R1C review: a clean service error, no raw exception)
+            return ServiceUtil.returnError(String.valueOf(e.getMessage()));
         }
     }
 
@@ -252,6 +246,95 @@ public final class ChannelServiceImpl {
             return ServiceUtil.returnError(e.getMessage());
         }
         return ServiceUtil.returnSuccess();
+    }
+
+    public static Map<String, Object> saveProductData(DispatchContext dctx, Map<String, ? extends Object> context) {
+        Map<String, Object> err = denied(dctx, context);
+        if (err != null) {
+            return err;
+        }
+        Delegator delegator = dctx.getDelegator();
+        ChannelStore store = new EntityChannelStore(delegator);
+        String productId = (String) context.get("productId");
+        String channelId = (String) context.get("channelId");
+        if (!store.setting(channelId).isPresent()) {
+            return ServiceUtil.returnError("Unknown channel " + channelId);
+        }
+        try {
+            if (EntityQuery.use(delegator).from("Product").where("productId", productId).queryOne() == null) {
+                return ServiceUtil.returnError("Unknown product " + productId);
+            }
+            // a field that the caller does not send stays; an empty string (or an empty attributes map) clears it
+            Object attrs = context.get("attributes");
+            String attributesJson = (String) context.get("attributesJson");
+            if (attrs != null && attributesJson != null) {
+                return ServiceUtil.returnError("Send attributes or attributesJson, not both");
+            }
+            if (attrs instanceof Map) {
+                Map<String, String> flat = new LinkedHashMap<>();
+                for (Map.Entry<?, ?> e : ((Map<?, ?>) attrs).entrySet()) {
+                    Object v = e.getValue();
+                    if (v instanceof Map || v instanceof java.util.Collection) {
+                        return ServiceUtil.returnError("Attribute " + e.getKey() + ": only flat values (text or number), no lists or objects");
+                    }
+                    flat.put(String.valueOf(e.getKey()), v == null ? "" : String.valueOf(v));
+                }
+                attributesJson = flat.isEmpty() ? "" : FlatJson.write(flat);
+            }
+            String guessedJson = (String) context.get("guessedJson");
+            String categoryId = (String) context.get("categoryId");
+            if (categoryId == null && attributesJson == null && guessedJson == null) {
+                return ServiceUtil.returnError("Send categoryId, attributes, attributesJson or guessedJson");
+            }
+            // stored normalized: a strict JSON reader can read every row
+            attributesJson = normalizedJson("attributesJson", attributesJson);
+            guessedJson = normalizedJson("guessedJson", guessedJson);
+            for (int attempt = 0; ; attempt++) {
+                GenericValue data = EntityQuery.use(delegator).from("ChannelProductData").where("productId", productId, "channelId", channelId).queryOne();
+                boolean create = data == null;
+                if (create) {
+                    data = delegator.makeValue("ChannelProductData", "productId", productId, "channelId", channelId);
+                }
+                setOptional(data, "categoryId", categoryId == null ? null : categoryId.trim());
+                setOptional(data, "attributesJson", attributesJson);
+                setOptional(data, "guessedJson", guessedJson);
+                try {
+                    if (create) {
+                        data.create();
+                    } else {
+                        data.store();
+                    }
+                    break;
+                } catch (GenericEntityException e) {
+                    // two first writes at the same time: the second one finds the row and updates it
+                    if (!create || attempt > 0) {
+                        throw e;
+                    }
+                }
+            }
+        } catch (IllegalArgumentException | GenericEntityException e) {
+            return ServiceUtil.returnError(e.getMessage());
+        }
+        return ServiceUtil.returnSuccess();
+    }
+
+    /** Null: not sent. Empty: clears the field. Else the JSON object, read and written again (normalized). */
+    static String normalizedJson(String field, String json) {
+        if (json == null || json.trim().isEmpty()) {
+            return json;
+        }
+        try {
+            return FlatJson.write(FlatJson.read(json.trim()));
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Bad JSON object in " + field + ": " + e.getMessage(), e);
+        }
+    }
+
+    /** A field that the caller did not send (null) stays; an empty value clears it. */
+    private static void setOptional(GenericValue data, String field, String value) {
+        if (value != null) {
+            data.set(field, value.isEmpty() ? null : value);
+        }
     }
 
     public static Map<String, Object> listingPrice(DispatchContext dctx, Map<String, ? extends Object> context) {
@@ -337,11 +420,21 @@ public final class ChannelServiceImpl {
                 result.put("attributesJson", data.getString("attributesJson"));
                 result.put("guessedJson", data.getString("guessedJson"));
             }
+            result.put("ownCategoryIdsJson", ownCategoryIdsJson(delegator, productId));
             result.put("quantity", store.stockRule(channelId).apply(stockSource(dctx, context).availableToPromise(productId, opt.get().productStoreId)));
             String sku = identification(delegator, productId, UtilMisc.toList("SKU"));
             result.put("sku", sku != null ? sku : productId);
             result.put("gtin", identification(delegator, productId, GTIN_TYPES));
             result.put("mpn", identification(delegator, productId, UtilMisc.toList("MANUFACTURER_ID_NO")));
+            if (withShipping(context)) try {
+                // the shipping rates are extra data: a failed read gives no shippingJson, never a failed product read
+                String shipping = shippingJson(com.ilscipio.scipio.product.mcp.FacilityMcp.readShippingRates(delegator, opt.get().productStoreId, null));
+                if (shipping != null) {
+                    result.put("shippingJson", shipping);
+                }
+            } catch (GenericEntityException | RuntimeException e) {
+                Debug.logWarning("channelProductData: no shipping rates for store " + opt.get().productStoreId + ": " + e.getMessage(), module);
+            }
             if ("Y".equals(product.getString("isVariant"))) {
                 GenericValue assoc = EntityQuery.use(delegator).from("ProductAssoc")
                         .where("productIdTo", productId, "productAssocTypeId", "PRODUCT_VARIANT").filterByDate().queryFirst();
@@ -356,6 +449,203 @@ public final class ChannelServiceImpl {
         } catch (GenericEntityException | RuntimeException e) {
             return ServiceUtil.returnError(String.valueOf(e.getMessage()));
         }
+    }
+
+    /**
+     * The flat shipping rates as a JSON list of {country, method, amount, currency, freeFrom} (the read of facility/shipping_rate list);
+     * null when the store has no rate.
+     */
+    @SuppressWarnings("unchecked")
+    static String shippingJson(Map<String, Object> rates) {
+        List<Map<String, Object>> rows = rates == null ? null : (List<Map<String, Object>>) rates.get("rates");
+        if (rows == null || rows.isEmpty()) {
+            return null;
+        }
+        Object currency = rates.get("currencyUomId");
+        StringBuilder json = new StringBuilder("[");
+        int n = 0;
+        for (Map<String, Object> r : rows) {
+            Object freeFrom = r.get("freeFrom");
+            json.append(n++ == 0 ? "" : ",").append("{\"country\":").append(jsonText(String.valueOf(r.get("country"))))
+                    .append(",\"method\":").append(jsonText(String.valueOf(r.get("shipmentMethodTypeId"))))
+                    .append(",\"amount\":").append(new BigDecimal(String.valueOf(r.get("amount"))).toPlainString())
+                    .append(",\"currency\":").append(currency == null ? "null" : jsonText(String.valueOf(currency)))
+                    .append(",\"freeFrom\":").append(freeFrom == null ? "null" : new BigDecimal(String.valueOf(freeFrom)).toPlainString()).append('}');
+        }
+        return json.append(']').toString();
+    }
+
+    /** The attribute withShipping: only "N" skips the read of the shipping rates; an old hub that does not send it gets them. */
+    static boolean withShipping(Map<String, ? extends Object> context) {
+        Object v = context.get("withShipping");
+        return v == null || !"N".equalsIgnoreCase(v.toString().trim());
+    }
+
+    /** Read only: the best categories of the own tree for some words (the desk assistant picks the category of a new product). */
+    public static Map<String, Object> ownCategorySearch(DispatchContext dctx, Map<String, ? extends Object> context) {
+        Map<String, Object> err = deniedView(dctx, context);
+        if (err != null) {
+            return err;
+        }
+        try {
+            String words = (String) context.get("words");
+            if (UtilValidate.isEmpty(words) || words.length() > 200) {
+                return ServiceUtil.returnError("Send words (1 to 200 characters)");
+            }
+            Integer limit = (Integer) context.get("limit");
+            int max = limit == null ? 8 : Math.max(1, Math.min(25, limit));
+            OwnCategoryTree tree = ownCategoryTree(dctx.getDelegator());
+            StringBuilder json = new StringBuilder("[");
+            int n = 0;
+            for (OwnCategoryTree.Match m : tree.search(words, max)) {
+                json.append(n++ == 0 ? "" : ",").append("{\"id\":").append(jsonText(m.id)).append(",\"path\":").append(jsonText(m.path))
+                        .append(",\"leaf\":").append(m.leaf).append(",\"quality\":").append(m.quality).append('}');
+            }
+            Map<String, Object> result = ServiceUtil.returnSuccess();
+            result.put("matchesJson", json.append(']').toString());
+            result.put("total", tree.size());
+            return result;
+        } catch (GenericEntityException | RuntimeException e) {
+            return ServiceUtil.returnError(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** Read only: path, name and leaf flag of one category of the own tree (the desk shows the category of a product). */
+    public static Map<String, Object> ownCategoryGet(DispatchContext dctx, Map<String, ? extends Object> context) {
+        Map<String, Object> err = deniedView(dctx, context);
+        if (err != null) {
+            return err;
+        }
+        String categoryId = (String) context.get("ownCategoryId");
+        if (UtilValidate.isEmpty(categoryId) || !categoryId.startsWith(OWN_CATEGORY_PREFIX)) {
+            return ServiceUtil.returnError("ownCategoryId must be a category ID of the own tree, like CAT-2545");
+        }
+        try {
+            OwnCategoryTree tree = ownCategoryTree(dctx.getDelegator());
+            Map<String, Object> result = ServiceUtil.returnSuccess();
+            if (!tree.contains(categoryId)) {
+                result.put("found", "N");
+                return result;
+            }
+            result.put("found", "Y");
+            result.put("name", tree.name(categoryId));
+            result.put("path", tree.path(categoryId));
+            result.put("leaf", tree.isLeaf(categoryId) ? "Y" : "N");
+            return result;
+        } catch (GenericEntityException | RuntimeException e) {
+            return ServiceUtil.returnError(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /**
+     * Puts a product into one category of the own tree (ProductCategoryMember). The active members of the own tree
+     * (CAT-) end now; the same category again changes nothing. The MCP call writes the McpAuditLog row.
+     */
+    public static Map<String, Object> ownCategorySet(DispatchContext dctx, Map<String, ? extends Object> context) {
+        Map<String, Object> err = denied(dctx, context);
+        if (err != null) {
+            return err;
+        }
+        Delegator delegator = dctx.getDelegator();
+        String productId = (String) context.get("productId");
+        String categoryId = (String) context.get("ownCategoryId");
+        if (UtilValidate.isEmpty(categoryId) || !categoryId.startsWith(OWN_CATEGORY_PREFIX)) {
+            return ServiceUtil.returnError("ownCategoryId must be a category ID of the own tree, like CAT-2545 (find it with category_search)");
+        }
+        try {
+            if (EntityQuery.use(delegator).from("Product").where("productId", productId).queryOne() == null) {
+                return ServiceUtil.returnError("Unknown product " + productId);
+            }
+            OwnCategoryTree tree = ownCategoryTree(delegator);
+            if (!tree.contains(categoryId)) {
+                return ServiceUtil.returnError("Unknown category " + categoryId + " in the own category tree (find it with category_search)");
+            }
+            java.sql.Timestamp now = org.ofbiz.base.util.UtilDateTime.nowTimestamp();
+            boolean already = false;
+            for (GenericValue m : EntityQuery.use(delegator).from("ProductCategoryMember").where("productId", productId).filterByDate().queryList()) {
+                String id = m.getString("productCategoryId");
+                if (id == null || !id.startsWith(OWN_CATEGORY_PREFIX) || !tree.contains(id)) {
+                    continue; // only the categories of the tree end (a store category may also start with CAT-)
+                }
+                if (id.equals(categoryId)) {
+                    already = true;
+                } else {
+                    m.set("thruDate", now);
+                    m.store();
+                }
+            }
+            if (!already) {
+                delegator.makeValue("ProductCategoryMember", UtilMisc.toMap("productCategoryId", categoryId, "productId", productId, "fromDate", now)).create();
+            }
+            Map<String, Object> result = ServiceUtil.returnSuccess();
+            result.put("path", tree.path(categoryId));
+            result.put("leaf", tree.isLeaf(categoryId) ? "Y" : "N");
+            result.put("ownCategoryIdsJson", ownCategoryIdsJson(delegator, productId));
+            return result;
+        } catch (GenericEntityException | RuntimeException e) {
+            return ServiceUtil.returnError(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** The own tree from the database (ProductCategory and rollups with the prefix CAT-); the entity cache holds the rows. */
+    static OwnCategoryTree ownCategoryTree(Delegator delegator) throws GenericEntityException {
+        org.ofbiz.entity.condition.EntityCondition own = org.ofbiz.entity.condition.EntityCondition.makeCondition(
+                "productCategoryId", org.ofbiz.entity.condition.EntityOperator.LIKE, OWN_CATEGORY_PREFIX + "%");
+        Map<String, String> parent = new java.util.HashMap<>();
+        for (GenericValue r : EntityQuery.use(delegator).from("ProductCategoryRollup").where(own).filterByDate().cache().queryList()) {
+            parent.put(r.getString("productCategoryId"), r.getString("parentProductCategoryId"));
+        }
+        OwnCategoryTree tree = new OwnCategoryTree();
+        for (GenericValue c : EntityQuery.use(delegator).from("ProductCategory").where(own).cache().queryList()) {
+            tree.add(c.getString("productCategoryId"), c.getString("description"), parent.get(c.getString("productCategoryId")));
+        }
+        return tree;
+    }
+
+    /** A JSON string: quotes, backslashes and control characters escaped. */
+    static String jsonText(String s) {
+        StringBuilder b = new StringBuilder(s.length() + 2).append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"': b.append("\\\""); break;
+                case '\\': b.append("\\\\"); break;
+                case '\n': b.append("\\n"); break;
+                case '\r': b.append("\\r"); break;
+                case '\t': b.append("\\t"); break;
+                default:
+                    if (c < 0x20) {
+                        b.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        b.append(c);
+                    }
+            }
+        }
+        return b.append('"').toString();
+    }
+
+    /** Prefix of the IDs of the own category tree (repository data-categorytree). */
+    static final String OWN_CATEGORY_PREFIX = "CAT-";
+
+    /**
+     * The categories of the own tree (IDs CAT-xxxx) that the product is a member of now, as a JSON list of strings in
+     * the order of the membership (sequenceNum, then fromDate). The hub maps them to a category of the channel (CATMAP).
+     */
+    static String ownCategoryIdsJson(Delegator delegator, String productId) throws GenericEntityException {
+        List<GenericValue> members = EntityQuery.use(delegator).from("ProductCategoryMember").where("productId", productId)
+                .orderBy("sequenceNum", "fromDate").filterByDate().queryList();
+        List<String> ids = new java.util.ArrayList<>();
+        for (GenericValue m : members) {
+            String id = m.getString("productCategoryId");
+            if (id != null && id.startsWith(OWN_CATEGORY_PREFIX) && !ids.contains(id)) {
+                ids.add(id);
+            }
+        }
+        StringBuilder b = new StringBuilder("[");
+        for (int i = 0; i < ids.size(); i++) {
+            b.append(i == 0 ? "" : ",").append(jsonText(ids.get(i)));
+        }
+        return b.append(']').toString();
     }
 
     private static String identification(Delegator delegator, String productId, List<String> types) throws GenericEntityException {
@@ -715,9 +1005,15 @@ public final class ChannelServiceImpl {
         f.salesChannelEnumId = h.getString("salesChannelEnumId");
         f.grandTotal = h.getBigDecimal("grandTotal");
         f.currencyUom = h.getString("currencyUom");
-        if (UtilValidate.isNotEmpty(f.productStoreId)) {
-            GenericValue setting = EntityQuery.use(delegator).from("ChannelSetting").where("productStoreId", f.productStoreId).queryFirst();
-            f.channelId = setting == null ? null : setting.getString("channelId");
+        // Only a channel order has a channel: its ChannelOrderRef row, or (ORDER_CREATED runs inside storeOrder, before the
+        // intake writes the ref) the order attribute channelId that EntityOrderCreator writes. A web-store order has neither,
+        // also when the product store has exactly one channel (no guess from the channels of the store).
+        GenericValue ref = EntityQuery.use(delegator).from("ChannelOrderRef").where("orderId", orderId).queryFirst();
+        if (ref != null) {
+            f.channelId = ref.getString("channelId");
+        } else {
+            GenericValue attr = EntityQuery.use(delegator).from("OrderAttribute").where("orderId", orderId, "attrName", "channelId").queryOne();
+            f.channelId = attr == null || UtilValidate.isEmpty(attr.getString("attrValue")) ? null : attr.getString("attrValue");
         }
         for (GenericValue item : EntityQuery.use(delegator).from("OrderItem").where("orderId", orderId).queryList()) {
             String itemStatus = item.getString("statusId");
@@ -789,6 +1085,30 @@ public final class ChannelServiceImpl {
             OutboxEvents.stockChanged(outbox(dctx), s);
         } catch (GenericEntityException | IllegalStateException e) {
             return ServiceUtil.returnError("Could not write the outbox event of the stock change: " + e.getMessage());
+        }
+        return ServiceUtil.returnSuccess();
+    }
+
+    /**
+     * Hook (service ECAs on create and update of ShipmentCostEstimate, event commit; on delete, event invoke): writes SHIPPING_CHANGED in the
+     * transaction of the rate write. The store comes from the estimate row (read before the delete), else from the productStoreId of the call.
+     */
+    public static Map<String, Object> outboxShippingChanged(DispatchContext dctx, Map<String, ? extends Object> context) {
+        try {
+            String storeId = null;
+            String estimateId = (String) context.get("shipmentCostEstimateId");
+            if (UtilValidate.isNotEmpty(estimateId)) {
+                GenericValue est = EntityQuery.use(dctx.getDelegator()).from("ShipmentCostEstimate").where("shipmentCostEstimateId", estimateId).queryOne();
+                if (est != null) {
+                    storeId = est.getString("productStoreId");
+                }
+            }
+            if (UtilValidate.isEmpty(storeId)) {
+                storeId = (String) context.get("productStoreId");
+            }
+            OutboxEvents.shippingChanged(outbox(dctx), storeId);
+        } catch (GenericEntityException | IllegalStateException e) {
+            return ServiceUtil.returnError("Could not write the outbox event of the shipping rate: " + e.getMessage());
         }
         return ServiceUtil.returnSuccess();
     }

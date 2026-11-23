@@ -23,6 +23,7 @@ under the License.
     <SecurityPermission description="View operations in the Catalog Manager." permissionId="CATALOG_VIEW"/>
     <SecurityPermission description="Create operations in the Catalog Manager." permissionId="CATALOG_CREATE"/>
     <SecurityPermission description="Update operations in the Catalog Manager." permissionId="CATALOG_UPDATE"/>
+    <SecurityPermission description="Set the attributes (settings such as the brand colours) of a product store." permissionId="PRODUCTSTORE_ATTR_UPDATE"/>
     <SecurityPermission description="Delete operations in the Catalog Manager." permissionId="CATALOG_DELETE"/>
     <SecurityPermission description="ALL operations in the Catalog Manager." permissionId="CATALOG_ADMIN"/>
     <SecurityPermission description="Limited Create operations in the Catalog Manager." permissionId="CATALOG_ROLE_CREATE"/>

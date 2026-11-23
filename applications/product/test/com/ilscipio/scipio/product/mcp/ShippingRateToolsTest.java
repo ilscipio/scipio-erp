@@ -171,4 +171,19 @@ public class ShippingRateToolsTest {
         McpToolException remove = assertThrows(McpToolException.class, () -> FacilityMcp.removeShippingRate(ctx, "GB", "EXPRESS", null));
         assertTrue(remove.isDenied());
     }
+
+    @Test
+    void tiersAreCheckedAndSorted() throws Exception {
+        List<BigDecimal[]> t = FacilityMcp.parseTiers(List.of(
+                Map.of("from", "1", "amount", "9.90"),
+                Map.of("from", 0, "to", 1, "amount", 4.5)));
+        assertEquals(2, t.size());
+        assertEquals(0, t.get(0)[0].signum());
+        assertEquals(new BigDecimal("4.50"), t.get(0)[2]);
+        assertEquals(0, t.get(1)[1].signum(), "no upper limit is stored as 0");
+        assertThrows(McpToolException.class, () -> FacilityMcp.parseTiers(List.of(
+                Map.of("from", 0, "amount", 1), Map.of("from", 5, "amount", 2))), "an open first tier overlaps the next one");
+        assertThrows(McpToolException.class, () -> FacilityMcp.parseTiers(List.of(Map.of("from", 5, "to", 3, "amount", 1))));
+        assertThrows(McpToolException.class, () -> FacilityMcp.parseTiers(List.of(Map.of("from", 0, "amount", -1))));
+    }
 }

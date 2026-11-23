@@ -94,20 +94,42 @@ public class FacilityShipmentGatewayConfigForms {
         },
         fields = {
             @FormField(name = "shipmentGatewayConfigId", hidden = @HiddenField),
-            @FormField(name = "connectUrl", title = "${uiLabelMap.FacilityShipmentDhlConnectUrl}", text = @TextField(size = 60, maxlength = 60)),
+            @FormField(name = "baseUrl", title = "${uiLabelMap.FacilityShipmentDhlBaseUrl}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "apiKey", title = "${uiLabelMap.FacilityShipmentDhlApiKey}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "apiSecret", title = "${uiLabelMap.FacilityShipmentDhlApiSecret}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "accountNumber", title = "${uiLabelMap.FacilityShipmentDhlAccountNumber}", text = @TextField(size = 20, maxlength = 60)),
             @FormField(name = "connectTimeout", title = "${uiLabelMap.FacilityShipmentDhlConnectTimeout}", text = @TextField(size = 9, maxlength = 9)),
-            @FormField(name = "headVersion", title = "${uiLabelMap.FacilityShipmentDhlHeadVersion}", text = @TextField(size = 5, maxlength = 5)),
-            @FormField(name = "headAction", title = "${uiLabelMap.FacilityShipmentDhlHeadAction}", dropDown = @DropDownField(options = {@Option(key = "Request", description = "${uiLabelMap.FacilityShipmentDhlHeadActionRequest}")})),
-            @FormField(name = "accessUserId", title = "${uiLabelMap.FacilityShipmentDhlAccessUserId}", text = @TextField(size = 60, maxlength = 60)),
-            @FormField(name = "accessPassword", title = "${uiLabelMap.FacilityShipmentDhlAccessPassword}", text = @TextField(size = 60, maxlength = 60)),
-            @FormField(name = "accessAccountNbr", title = "${uiLabelMap.FacilityShipmentDhlAccessAccountNbr}", text = @TextField(size = 60, maxlength = 60)),
-            @FormField(name = "accessShippingKey", title = "${uiLabelMap.FacilityShipmentDhlAccessShippingKey}", text = @TextField(size = 60, maxlength = 60)),
-            @FormField(name = "labelImageFormat", title = "${uiLabelMap.FacilityShipmentDhlLabelImageFormat}", dropDown = @DropDownField(options = {@Option(key = "PNG", description = "${uiLabelMap.FacilityShipmentDhlLabelImageFormatPng}")})),
-            @FormField(name = "rateEstimateTemplate", title = "${uiLabelMap.FacilityShipmentDhlRateEstimate}", dropDown = @DropDownField(options = {@Option(key = "api.schema.DHL", description = "${uiLabelMap.FacilityShipmentDhlRateEstimate}")})),
+            @FormField(name = "labelImageFormat", title = "${uiLabelMap.FacilityShipmentDhlLabelImageFormat}", dropDown = @DropDownField(options = {@Option(key = "pdf", description = "PDF"), @Option(key = "png", description = "PNG"), @Option(key = "zpl", description = "ZPL"), @Option(key = "lp2", description = "LP2")})),
             @FormField(name = "submitAction", title = "${uiLabelMap.CommonUpdate}", widgetStyle = "${styles.link_run_sys} ${styles.action_update}", submit = @SubmitField)
         }
     )
     public interface EditShipmentGatewayConfigDhl {}
+
+    @Form(
+        name = "EditShipmentGatewayConfigDhlDe",
+        location = "component://product/widget/facility/ShipmentGatewayConfigForms.xml",
+        target = "UpdateShipmentGatewayConfigDhlDe",
+        defaultMapName = "shipmentGatewayDhlDe",
+        headerRowStyle = "header-row",
+        autoFieldsEntity = {
+            @AutoFieldsEntity(entityName = "ShipmentGatewayDhlDe", defaultFieldType = DefaultFieldType.EDIT)
+        },
+        fields = {
+            @FormField(name = "shipmentGatewayConfigId", hidden = @HiddenField),
+            @FormField(name = "baseUrl", title = "${uiLabelMap.FacilityShipmentDhlDeBaseUrl}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "apiKey", title = "${uiLabelMap.FacilityShipmentDhlApiKey}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "apiSecret", title = "${uiLabelMap.FacilityShipmentDhlApiSecret}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "userName", title = "${uiLabelMap.FacilityShipmentDhlDeUserName}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "password", title = "${uiLabelMap.FacilityShipmentDhlDePassword}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "billingNumber", title = "${uiLabelMap.FacilityShipmentDhlDeBillingNumber}", text = @TextField(size = 20, maxlength = 14)),
+            @FormField(name = "product", title = "${uiLabelMap.FacilityShipmentDhlDeProduct}", dropDown = @DropDownField(options = {@Option(key = "V01PAK", description = "DHL Paket (V01PAK)"), @Option(key = "V53WPAK", description = "DHL Paket International (V53WPAK)"), @Option(key = "V62WP", description = "Warenpost (V62WP)"), @Option(key = "V66WPI", description = "Warenpost International (V66WPI)")})),
+            @FormField(name = "internationalProduct", title = "${uiLabelMap.FacilityShipmentDhlDeInternationalProduct}", dropDown = @DropDownField(options = {@Option(key = "V53WPAK", description = "DHL Paket International (V53WPAK)"), @Option(key = "V54EPAK", description = "DHL Europaket (V54EPAK)"), @Option(key = "V66WPI", description = "Warenpost International (V66WPI)")})),
+            @FormField(name = "profile", title = "${uiLabelMap.FacilityShipmentDhlDeProfile}", text = @TextField(size = 40, maxlength = 255)),
+            @FormField(name = "connectTimeout", title = "${uiLabelMap.FacilityShipmentDhlConnectTimeout}", text = @TextField(size = 9, maxlength = 9)),
+            @FormField(name = "submitAction", title = "${uiLabelMap.CommonUpdate}", widgetStyle = "${styles.link_run_sys} ${styles.action_update}", submit = @SubmitField)
+        }
+    )
+    public interface EditShipmentGatewayConfigDhlDe {}
 
     @Form(
         name = "EditShipmentGatewayConfigFedex",
@@ -149,13 +171,13 @@ public class FacilityShipmentGatewayConfigForms {
         },
         fields = {
             @FormField(name = "shipmentGatewayConfigId", hidden = @HiddenField),
-            @FormField(name = "connectUrl", title = "${uiLabelMap.FacilityShipmentUpsConnectUrl}", text = @TextField(size = 60, maxlength = 60)),
             @FormField(name = "connectTimeout", title = "${uiLabelMap.FacilityShipmentUpsConnectTimeout}", text = @TextField(size = 9, maxlength = 9)),
             @FormField(name = "shipperNumber", title = "${uiLabelMap.FacilityShipmentUpsShipperNumber}", text = @TextField(size = 20, maxlength = 20)),
             @FormField(name = "billShipperAccountNumber", title = "${uiLabelMap.FacilityShipmentUpsBillShipperAccountNumber}", text = @TextField(size = 20, maxlength = 20)),
-            @FormField(name = "accessLicenseNumber", title = "${uiLabelMap.FacilityShipmentUpsAccessLicenseNumber}", text = @TextField(size = 20, maxlength = 20)),
-            @FormField(name = "accessUserId", title = "${uiLabelMap.FacilityShipmentUpsAccessUserId}", text = @TextField(size = 20, maxlength = 20)),
-            @FormField(name = "accessPassword", title = "${uiLabelMap.FacilityShipmentUpsAccessPassword}", text = @TextField(size = 20, maxlength = 20)),
+            @FormField(name = "baseUrl", title = "${uiLabelMap.FacilityShipmentUpsBaseUrl}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "apiVersion", title = "${uiLabelMap.FacilityShipmentUpsApiVersion}", text = @TextField(size = 10, maxlength = 20)),
+            @FormField(name = "clientId", title = "${uiLabelMap.FacilityShipmentUpsClientId}", text = @TextField(size = 60, maxlength = 255)),
+            @FormField(name = "clientSecret", title = "${uiLabelMap.FacilityShipmentUpsClientSecret}", text = @TextField(size = 60, maxlength = 255)),
             @FormField(name = "saveCertInfo", title = "${uiLabelMap.FacilityShipmentUpsSaveCertInfo}", dropDown = @DropDownField(options = {@Option(key = "true", description = "${uiLabelMap.CommonTrue}"), @Option(key = "false", description = "${uiLabelMap.CommonFalse}")})),
             @FormField(name = "saveCertPath", title = "${uiLabelMap.FacilityShipmentUpsSaveCertPath}", text = @TextField(size = 60, maxlength = 60)),
             @FormField(name = "shipperPickupType", title = "${uiLabelMap.FacilityShipmentUpsShipperPickupType}", dropDown = @DropDownField(options = {@Option(key = "01", description = "${uiLabelMap.FacilityShipmentUpsPickupDaily}"), @Option(key = "03", description = "${uiLabelMap.FacilityShipmentUpsPickupCustomerCounter}"), @Option(key = "06", description = "${uiLabelMap.FacilityShipmentUpsPickupOneTime}"), @Option(key = "07", description = "${uiLabelMap.FacilityShipmentUpsPickupOnCallAir}"), @Option(key = "11", description = "${uiLabelMap.FacilityShipmentUpsPickupSuggestedRetailRates}"), @Option(key = "19", description = "${uiLabelMap.FacilityShipmentUpsPickupLetterCenter}"), @Option(key = "20", description = "${uiLabelMap.FacilityShipmentUpsPickupAirServiceCenter}")})),
@@ -187,8 +209,14 @@ public class FacilityShipmentGatewayConfigForms {
             @FormField(name = "shipmentGatewayConfigId", hidden = @HiddenField),
             @FormField(name = "connectUrl", title = "${uiLabelMap.FacilityShipmentUspsConnectUrl}", text = @TextField(size = 60, maxlength = 60)),
             @FormField(name = "connectTimeout", title = "${uiLabelMap.FacilityShipmentUspsConnectTimeout}", text = @TextField(size = 9, maxlength = 9)),
-            @FormField(name = "accessUserId", title = "${uiLabelMap.FacilityShipmentUspsAccessUserId}", text = @TextField(size = 20, maxlength = 20)),
-            @FormField(name = "accessPassword", title = "${uiLabelMap.FacilityShipmentUspsAccessPassword}", text = @TextField(size = 20, maxlength = 20)),
+            @FormField(name = "accessUserId", title = "${uiLabelMap.FacilityShipmentUspsOauthClientId}", text = @TextField(size = 40, maxlength = 100)),
+            @FormField(name = "accessPassword", title = "${uiLabelMap.FacilityShipmentUspsOauthClientSecret}", text = @TextField(size = 40, maxlength = 100)),
+            @FormField(name = "crid", title = "${uiLabelMap.FacilityShipmentUspsCrid}", text = @TextField(size = 20, maxlength = 20)),
+            @FormField(name = "mid", title = "${uiLabelMap.FacilityShipmentUspsMid}", text = @TextField(size = 20, maxlength = 20)),
+            @FormField(name = "manifestMid", title = "${uiLabelMap.FacilityShipmentUspsManifestMid}", text = @TextField(size = 20, maxlength = 20)),
+            @FormField(name = "paymentAccountNumber", title = "${uiLabelMap.FacilityShipmentUspsPaymentAccountNumber}", text = @TextField(size = 20, maxlength = 20)),
+            @FormField(name = "paymentAccountType", title = "${uiLabelMap.FacilityShipmentUspsPaymentAccountType}", dropDown = @DropDownField(options = {@Option(key = "EPS", description = "EPS"), @Option(key = "PERMIT", description = "PERMIT"), @Option(key = "METER", description = "METER")})),
+            @FormField(name = "labelFormat", title = "${uiLabelMap.FacilityShipmentUspsLabelFormat}", dropDown = @DropDownField(options = {@Option(key = "PDF", description = "PDF"), @Option(key = "ZPL203DPI", description = "ZPL 203 DPI"), @Option(key = "ZPL300DPI", description = "ZPL 300 DPI")})),
             @FormField(name = "maxEstimateWeight", title = "${uiLabelMap.FacilityShipmentUspsMaxEstimateWeight}", text = @TextField(size = 9, maxlength = 9)),
             @FormField(name = "test", title = "${uiLabelMap.FacilityShipmentUspsTestMode}", dropDown = @DropDownField(options = {@Option(key = "Y", description = "${uiLabelMap.CommonYes}"), @Option(key = "N", description = "${uiLabelMap.CommonNo}")})),
             @FormField(name = "submitAction", title = "${uiLabelMap.CommonUpdate}", widgetStyle = "${styles.link_run_sys} ${styles.action_update}", submit = @SubmitField)

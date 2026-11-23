@@ -59,6 +59,15 @@ public class ControllerDef {
     )
     public static final String VIEW_MAIN = "main";
 
+    // SCIPIO: CORE: one content page of the store (About, own pages), request shopPage
+    @com.ilscipio.scipio.ce.webapp.control.def.View(
+        name = "shopPage",
+        type = "screen",
+        page = "component://shop/widget/CommonScreens.xml#shopPage",
+        controller = "shop"
+    )
+    public static final String VIEW_SHOP_PAGE = "shopPage";
+
     // SCIPIO: 4.0.0: home page template of the storefront theme (VT_SHOP_HOME)
     @com.ilscipio.scipio.ce.webapp.control.def.View(
         name = "themeHome",
@@ -976,6 +985,18 @@ public class ControllerDef {
         )
         @Response(name = "success", type = "view", value = "ListLocales", saveLastView = "true")
         public interface ListLocales {}
+
+        // SCIPIO: CORE: shows one WebSiteContent page of the type SHOP_PAGE by contentId or by name (the URL name)
+        @Request(
+            uri = "shopPage",
+            controller = "shop",
+            secure = "true"
+        )
+        @Response(name = "success", type = "view", value = "shopPage", saveCurrentView = "true")
+        @Response(name = "error", type = "view", value = "main")
+        public static String shopPage(HttpServletRequest request, HttpServletResponse response) {
+            return com.ilscipio.scipio.shop.misc.ShopPageEvents.showShopPage(request, response);
+        }
 
         @Request(
             uri = "setSessionLocale",

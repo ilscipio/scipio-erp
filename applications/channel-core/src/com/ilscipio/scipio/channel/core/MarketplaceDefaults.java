@@ -58,8 +58,12 @@ public final class MarketplaceDefaults {
             market(eu, "EUR", true);
         }
         market("gb", "GBP", true);
+        market("uk", "GBP", true); // alias of gb (the Amazon code)
         market("ch", "CHF", true);
         market("au", "AUD", true);
+        // Amazon Sweden and Poland
+        market("se", "SEK", true);
+        market("pl", "PLN", true);
     }
 
     /**
@@ -68,6 +72,11 @@ public final class MarketplaceDefaults {
      *
      * @throws IllegalArgumentException for a marketplace without defaults
      */
+    /** True when {@link #of} has defaults for the marketplace (R1N: the desk checks a marketplace before the sign-in). */
+    public static boolean has(String marketplaceId) {
+        return marketplaceId != null && CURRENCY.containsKey(marketplaceId.trim().toLowerCase(Locale.ROOT));
+    }
+
     public static MarketplaceDefaults of(String connectorId, String marketplaceId) {
         String market = marketplaceId.trim().toLowerCase(Locale.ROOT);
         String currency = CURRENCY.get(market);

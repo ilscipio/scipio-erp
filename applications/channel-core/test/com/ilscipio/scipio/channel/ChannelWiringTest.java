@@ -117,9 +117,50 @@ public class ChannelWiringTest {
             assertTrue(actions.add(t.name()), "duplicate action " + t.name());
         }
         for (String required : new String[] {"stock_claim", "stock_report", "order_intake", "buyer_deletion", "save_setting",
-                "outbox_claim", "outbox_ack", "outbox_release", "outbox_purge", "outbox_parked", "product_data"}) {
+                "outbox_claim", "outbox_ack", "outbox_release", "outbox_purge", "outbox_parked", "product_data", "save_product_data"}) {
             assertTrue(actions.contains(required), "missing action " + required);
         }
+    }
+
+    /** The write side of ChannelProductData is a confirmed write with the same fields that the read side returns. */
+    @Test
+    void saveProductDataMatchesTheReadSide() {
+        McpServer server = ChannelMcp.class.getAnnotation(McpServer.class);
+        McpServiceTool tool = null;
+        for (McpServiceTool t : server.serviceTools()) {
+            if ("save_product_data".equals(t.name())) {
+                tool = t;
+            }
+        }
+        assertNotNull(tool);
+        assertEquals("channelSaveProductData", tool.service());
+        org.junit.jupiter.api.Assertions.assertFalse(tool.readOnly());
+        assertTrue(tool.requiresConfirmation());
+        Set<String> in = new HashSet<>();
+        Set<String> read = new HashSet<>();
+        for (Class<?> c : ChannelServices.class.getDeclaredClasses()) {
+            Service s = c.getAnnotation(Service.class);
+            if (s == null) {
+                continue;
+            }
+            for (Attribute a : s.attributes()) {
+                if ("channelSaveProductData".equals(s.name()) && a.mode().equals("IN")) {
+                    in.add(a.name());
+                } else if ("channelProductData".equals(s.name()) && a.mode().equals("OUT")) {
+                    read.add(a.name());
+                }
+            }
+        }
+        for (String f : new String[] {"categoryId", "attributesJson", "guessedJson"}) {
+            assertTrue(read.contains(f) && in.contains(f), f);
+        }
+        assertTrue(in.contains("channelId") && in.contains("productId"));
+    }
+
+    @Test
+    void flatJsonRejectsABadAttributesObject() {
+        assertEquals("v", com.ilscipio.scipio.channel.core.FlatJson.read("{\"k\":\"v\"}").get("k"));
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> com.ilscipio.scipio.channel.core.FlatJson.read("not json"));
     }
 
     /** The outbox hooks run in the transaction of their cause: event commit (before the commit), no new transaction, errors fail the cause. */
@@ -134,7 +175,8 @@ public class ChannelWiringTest {
                         continue;
                     }
                     assertTrue(services.contains(a.service()), "no service " + a.service());
-                    assertEquals("commit", seca.event(), a.service());
+                    // R1M: the delete hook runs before the delete (the row is gone at commit)
+                    assertEquals("deleteShipmentCostEstimate".equals(seca.service()) ? "invoke" : "commit", seca.event(), a.service());
                     assertEquals("sync", a.mode(), a.service());
                     assertEquals("false", a.newTransaction(), a.service());
                     assertEquals("false", a.ignoreError(), a.service());
@@ -142,7 +184,8 @@ public class ChannelWiringTest {
                 }
             }
         }
-        assertEquals(new HashSet<>(java.util.Arrays.asList("storeOrder", "changeOrderStatus", "createInventoryItemDetail")), hooked);
+        assertEquals(new HashSet<>(java.util.Arrays.asList("storeOrder", "changeOrderStatus", "createInventoryItemDetail",
+                "createShipmentCostEstimate", "updateShipmentCostEstimate", "deleteShipmentCostEstimate")), hooked);
     }
 
     private static Set<String> servicesOf() {

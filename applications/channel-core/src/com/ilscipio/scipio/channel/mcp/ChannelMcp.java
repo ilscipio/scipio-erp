@@ -61,6 +61,18 @@ import com.ilscipio.scipio.mcp.registry.McpToolException;
             @McpServiceTool(service = "channelProductData", topic = "channel", name = "product_data",
                     description = "The channel data of a product for a listing: channel category and attributes, quantity for the channel, SKU, GTIN, MPN, variant group and axes.",
                     readOnly = true, order = 46),
+            @McpServiceTool(service = "channelSaveProductData", topic = "channel", name = "save_product_data",
+                    description = "Set the channel category and attributes of a product for one channel (for example the Google product category ID for Pinterest).",
+                    readOnly = false, requiresConfirmation = true, order = 47),
+            @McpServiceTool(service = "channelOwnCategorySearch", topic = "channel", name = "category_search",
+                    description = "Find categories of the own category tree (CAT-xxxx) by words of the product kind: best matches with path and leaf flag.",
+                    readOnly = true, order = 48),
+            @McpServiceTool(service = "channelOwnCategoryGet", topic = "channel", name = "category_get",
+                    description = "One category of the own category tree by its ID (CAT-xxxx): path, name and leaf flag.",
+                    readOnly = true, order = 48),
+            @McpServiceTool(service = "channelOwnCategorySet", topic = "channel", name = "category_set",
+                    description = "Put a product into one category of the own category tree (CAT-xxxx). The marketplace category follows from it.",
+                    readOnly = false, order = 49),
             @McpServiceTool(service = "channelResyncStock", topic = "channel", name = "stock_resync",
                     description = "Plan the stock push of a product to every channel that lists it.",
                     readOnly = false, order = 50),
@@ -132,7 +144,8 @@ public final class ChannelMcp {
             @McpParam(name = "productId", description = "Product id", required = false) String productId,
             @McpParam(name = "channelId", description = "Channel id, for example ebay-de", required = false) String channelId,
             @McpParam(name = "listingState", description = "DRAFT, PENDING, LIVE, REJECTED or ENDED", required = false) String listingState,
-            @McpParam(name = "limit", description = "Rows to return; default 50", required = false) Integer limit) throws McpToolException {
+            @McpParam(name = "limit", description = "Rows to return; default 50", required = false) Integer limit,
+            @McpParam(name = "offset", description = "Rows to skip (order: channelId, productId); default 0", required = false) Integer offset) throws McpToolException {
         Map<String, Object> where = new LinkedHashMap<>();
         if (UtilValidate.isNotEmpty(productId)) {
             where.put("productId", productId);
@@ -144,8 +157,13 @@ public final class ChannelMcp {
             where.put("listingState", listingState.trim().toUpperCase(java.util.Locale.ROOT));
         }
         try {
+            int skip = offset == null || offset < 0 ? 0 : offset;
+            int rowLimit = ctx.limit(limit);
             List<GenericValue> found = EntityQuery.use(ctx.getDelegator()).from("ChannelListing").where(where)
-                    .orderBy("channelId", "productId").maxRows(ctx.limit(limit)).queryList();
+                    .orderBy("channelId", "productId").maxRows(skip + rowLimit).queryList();
+            if (skip > 0) {
+                found = skip >= found.size() ? new ArrayList<>() : found.subList(skip, found.size());
+            }
             List<Map<String, Object>> rows = new ArrayList<>();
             for (GenericValue v : found) {
                 rows.add(new LinkedHashMap<>(v.getAllFields()));

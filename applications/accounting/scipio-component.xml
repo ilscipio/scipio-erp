@@ -63,6 +63,7 @@ SPDX-License-Identifier: AGPL-3.0-only
     <test-suite loader="main" location="testdef/invoicetests.xml"/>
     <test-suite loader="main" location="testdef/fixedassettests.xml"/>
     <test-suite loader="main" location="testdef/einvoicetests.xml"/>
+    <test-suite loader="main" location="testdef/datevtests.xml"/>
 
     <webapp name="accounting"
         title="Accounting"

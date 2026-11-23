@@ -33,6 +33,8 @@ SPDX-License-Identifier: AGPL-3.0-only
     <VisualThemeResource visualThemeId="AURORA_SHOP" resourceTypeEnumId="VT_STL_TMPLT_LOC" resourceValue="component://aurora-shop-theme/includes/themeTemplate.ftl" sequenceId="01"/>
     <VisualThemeResource visualThemeId="AURORA_SHOP" resourceTypeEnumId="VT_MENU_MACRO_LIB" resourceValue="component://aurora-theme/includes/htmlMenuMacroLibrary.ftl" sequenceId="01"/>
     <VisualThemeResource visualThemeId="AURORA_SHOP" resourceTypeEnumId="VT_SHOP_HOME" resourceValue="component://aurora-shop-theme/includes/home.ftl" sequenceId="01"/>
+    <VisualThemeResource visualThemeId="AURORA_SHOP" resourceTypeEnumId="VT_FONT_PRELOAD" resourceValue="/aurora/fonts/geist-latin-wght-normal.woff2" sequenceId="01"/>
+    <VisualThemeResource visualThemeId="AURORA_SHOP" resourceTypeEnumId="VT_FONT_PRELOAD" resourceValue="/aurora/fonts/bricolage-grotesque-latin-wght-normal.woff2" sequenceId="02"/>
     <VisualThemeResource visualThemeId="AURORA_SHOP" resourceTypeEnumId="VT_SHORTCUT_ICON" resourceValue="/aurora-shop/images/favicon.ico" sequenceId="01"/>
     <VisualThemeResource visualThemeId="AURORA_SHOP" resourceTypeEnumId="VT_HDR_IMAGE_URL" resourceValue="/aurora/images/scipio-logo-small.svg" sequenceId="01"/>
 

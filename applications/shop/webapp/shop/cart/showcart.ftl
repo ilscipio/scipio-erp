@@ -376,7 +376,7 @@ function setAlternateGwp(field) {
         </@table>
     </@fields>
     </form>
-    <@row>
+    <@row class="+shop-step-nav">
         <@cell columns=3>
             <@menu type="button">
                 <@menuitem type="link" href=continueLink text=uiLabelMap.EcommerceContinueShopping class="+${styles.action_nav!} ${styles.action_cancel!}"/>

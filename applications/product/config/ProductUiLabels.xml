@@ -1912,6 +1912,18 @@ the Apache License, version 2.0, as stated above.
         <value xml:lang="zh">送货服务名称（已放弃使用）</value>
         <value xml:lang="zh-TW">出貨服務名稱(已放棄使用)</value>
     </property>
+    <property key="FacilityShipmentUpsBaseUrl">
+        <value xml:lang="en">Base URL</value>
+    </property>
+    <property key="FacilityShipmentUpsApiVersion">
+        <value xml:lang="en">API Version</value>
+    </property>
+    <property key="FacilityShipmentUpsClientId">
+        <value xml:lang="en">OAuth Client ID</value>
+    </property>
+    <property key="FacilityShipmentUpsClientSecret">
+        <value xml:lang="en">OAuth Client Secret</value>
+    </property>
     <property key="FacilityShipmentUpsAccessLicenseNumber">
         <value xml:lang="de">Zugang Lizenznummer</value>
         <value xml:lang="en">Access License Number</value>
@@ -3007,6 +3019,38 @@ the Apache License, version 2.0, as stated above.
         <value xml:lang="ja">接続タイムアウト</value>
         <value xml:lang="zh">连接超时</value>
         <value xml:lang="zh-TW">連接逾時</value>
+    </property>
+    <property key="FacilityShipmentUspsOauthClientId">
+        <value xml:lang="de">OAuth-Client-ID</value>
+        <value xml:lang="en">OAuth client ID</value>
+    </property>
+    <property key="FacilityShipmentUspsOauthClientSecret">
+        <value xml:lang="de">OAuth-Client-Secret</value>
+        <value xml:lang="en">OAuth client secret</value>
+    </property>
+    <property key="FacilityShipmentUspsCrid">
+        <value xml:lang="de">CRID (Kundenregistrierungs-ID)</value>
+        <value xml:lang="en">CRID (Customer Registration ID)</value>
+    </property>
+    <property key="FacilityShipmentUspsMid">
+        <value xml:lang="de">MID (Mailer-ID)</value>
+        <value xml:lang="en">MID (Mailer ID)</value>
+    </property>
+    <property key="FacilityShipmentUspsManifestMid">
+        <value xml:lang="de">Manifest-MID</value>
+        <value xml:lang="en">Manifest MID</value>
+    </property>
+    <property key="FacilityShipmentUspsPaymentAccountNumber">
+        <value xml:lang="de">Zahlungskontonummer</value>
+        <value xml:lang="en">Payment account number</value>
+    </property>
+    <property key="FacilityShipmentUspsPaymentAccountType">
+        <value xml:lang="de">Zahlungskontotyp</value>
+        <value xml:lang="en">Payment account type</value>
+    </property>
+    <property key="FacilityShipmentUspsLabelFormat">
+        <value xml:lang="de">Etikettenformat</value>
+        <value xml:lang="en">Label format</value>
     </property>
     <property key="FacilityShipmentUspsConnectUrl">
         <value xml:lang="de">Verbindungs-URL</value>
@@ -33425,5 +33469,65 @@ the Apache License, version 2.0, as stated above.
         <value xml:lang="vi">Số lượng trên giỏ hàng</value>
         <value xml:lang="zh">使用购物车数量</value>
         <value xml:lang="zh-TW">使用購物車數量</value>
+    </property>
+    <property key="FacilityShipmentDhlBaseUrl">
+        <value xml:lang="de">MyDHL API Basis-URL</value>
+        <value xml:lang="en">MyDHL API base URL</value>
+    </property>
+    <property key="FacilityShipmentDhlApiKey">
+        <value xml:lang="de">API-Schluessel</value>
+        <value xml:lang="en">API key</value>
+    </property>
+    <property key="FacilityShipmentDhlApiSecret">
+        <value xml:lang="de">API-Geheimnis</value>
+        <value xml:lang="en">API secret</value>
+    </property>
+    <property key="FacilityShipmentDhlAccountNumber">
+        <value xml:lang="de">DHL Express Kundennummer</value>
+        <value xml:lang="en">DHL Express account number</value>
+    </property>
+    <property key="FacilityShipmentDhlDeBaseUrl">
+        <value xml:lang="de">DHL API-Host (api-eu.dhl.com oder api-sandbox.dhl.com)</value>
+        <value xml:lang="en">DHL API host (api-eu.dhl.com or api-sandbox.dhl.com)</value>
+    </property>
+    <property key="FacilityShipmentDhlDeUserName">
+        <value xml:lang="de">Geschaeftskundenportal Benutzer</value>
+        <value xml:lang="en">Business customer portal user</value>
+    </property>
+    <property key="FacilityShipmentDhlDePassword">
+        <value xml:lang="de">Geschaeftskundenportal Passwort</value>
+        <value xml:lang="en">Business customer portal password</value>
+    </property>
+    <property key="FacilityShipmentDhlDeBillingNumber">
+        <value xml:lang="de">Abrechnungsnummer (14 Stellen)</value>
+        <value xml:lang="en">Billing number (14 characters)</value>
+    </property>
+    <property key="FacilityShipmentDhlDeProduct">
+        <value xml:lang="de">Standardprodukt</value>
+        <value xml:lang="en">Default product</value>
+    </property>
+    <property key="FacilityShipmentDhlDeProfile">
+        <value xml:lang="de">Gruppenprofil</value>
+        <value xml:lang="en">User group profile</value>
+    </property>
+    <property key="PageTitleUpdateShipmentGatewayConfigDhlDe">
+        <value xml:lang="de">DHL Deutschland (Paket DE) Versandzugang aendern</value>
+        <value xml:lang="en">Update DHL Germany (Parcel DE) Shipment Gateway Config</value>
+    </property>
+    <property key="FacilityShipmentDhlDeInternationalProduct">
+        <value xml:lang="de">Standardprodukt international</value>
+        <value xml:lang="en">Default international product</value>
+    </property>
+    <property key="ProductConfirmShipmentDhlDe">
+        <value xml:lang="de">Sendung bestaetigen und Label holen (DHL Deutschland)</value>
+        <value xml:lang="en">Confirm shipment and get label (DHL Germany)</value>
+    </property>
+    <property key="ProductDhlDeGetLabel">
+        <value xml:lang="de">DHL Label erneut holen</value>
+        <value xml:lang="en">Get DHL label again</value>
+    </property>
+    <property key="ProductDhlDeDeleteShipment">
+        <value xml:lang="de">DHL Sendung loeschen</value>
+        <value xml:lang="en">Delete DHL shipment</value>
     </property>
 </resource>

@@ -301,4 +301,52 @@ class PackEngineTest {
         assertEquals(0, engine.upgradeAll("S1").size(), "upgradeAll skips the missing pack file");
         assertThrows(IllegalArgumentException.class, () -> engine.upgradeAll("NOPE"));
     }
+
+    @Test
+    void theSellerFormGoesIntoTheProfile() {
+        store.profile.put("withdrawalDays", "14");
+        Map<String, Object> form = new java.util.LinkedHashMap<>();
+        form.put("legalName", " Anna Weber ");
+        form.put("legalForm", "sole_trader");
+        form.put("vatId", "");
+        assertEquals(List.of("legalName", "legalForm"), engine.saveSeller("S1", form));
+        assertEquals("Anna Weber", store.profile.get("legalName"));
+        assertEquals("14", store.profile.get("withdrawalDays"), "a field that is not a seller field stays");
+
+        form.put("legalForm", "company");
+        assertEquals(List.of("legalForm"), engine.saveSeller("S1", form), "only the changed field");
+        form.put("legalName", null);
+        assertEquals(List.of("legalName"), engine.saveSeller("S1", form));
+        assertFalse(store.profile.containsKey("legalName"), "an empty value clears the field");
+    }
+
+    @Test
+    void theHomeCountryGivesTheJurisdictions() {
+        engine.saveSeller("S1", Map.of("countryGeoId", "DEU", "legalName", "Anna"));
+        assertEquals(java.util.Set.of("EU", "DE"), store.jurisdictions, "the pack de");
+        assertEquals("EU_OPT_IN", store.profile.get("consentMode"));
+
+        MemoryPackStore fr = new MemoryPackStore("F1");
+        new PackEngine(registry, fr, Packs.templates(registry)).saveSeller("F1", Map.of("countryGeoId", "FRA"));
+        assertEquals(java.util.Set.of("EU", "FR"), fr.jurisdictions, "an EU country without a pack");
+        assertEquals("EU_OPT_IN", fr.profile.get("consentMode"));
+
+        MemoryPackStore gb = new MemoryPackStore("G1");
+        new PackEngine(registry, gb, Packs.templates(registry)).saveSeller("G1", Map.of("countryGeoId", "GBR"));
+        assertEquals(java.util.Set.of("GB"), gb.jurisdictions);
+        assertFalse(gb.profile.containsKey("consentMode"));
+
+        MemoryPackStore none = new MemoryPackStore("N1");
+        new PackEngine(registry, none, Packs.templates(registry)).saveSeller("N1", Map.of("legalName", "Anna"));
+        assertTrue(none.jurisdictions.isEmpty(), "no country, no jurisdiction");
+    }
+
+    @Test
+    void theSellerFormTakesOnlySellerFields() {
+        assertThrows(IllegalArgumentException.class, () -> engine.saveSeller("S1", Map.of("withdrawalDays", "30")));
+        assertThrows(IllegalArgumentException.class, () -> engine.saveSeller("S1", Map.of("legalForm", "partnership")));
+        assertThrows(IllegalArgumentException.class, () -> engine.saveSeller("S1", Map.of("legalName", "x".repeat(101))));
+        assertThrows(IllegalArgumentException.class, () -> engine.saveSeller("NOPE", Map.of("legalName", "Anna")));
+        assertTrue(store.profile.isEmpty());
+    }
 }

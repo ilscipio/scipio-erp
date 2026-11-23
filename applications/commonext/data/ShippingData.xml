@@ -28,6 +28,7 @@ the Apache License, version 2.0, as stated above.
     <Party partyId="USPS" partyTypeId="PARTY_GROUP"/>
     <Party partyId="UPS" partyTypeId="PARTY_GROUP"/>
     <Party partyId="DHL" partyTypeId="PARTY_GROUP"/>
+    <Party partyId="DHL_DE" partyTypeId="PARTY_GROUP"/>
     <Party partyId="FEDEX" partyTypeId="PARTY_GROUP"/>
     <Party partyId="_NA_" partyTypeId="PERSON"/>
     
@@ -35,11 +36,13 @@ the Apache License, version 2.0, as stated above.
     <PartyGroup partyId="USPS" groupName="USPS"/>
     <PartyGroup partyId="UPS" groupName="UPS"/>
     <PartyGroup partyId="DHL" groupName="DHL"/>
+    <PartyGroup partyId="DHL_DE" groupName="DHL Germany (Paket)"/>
     <PartyGroup partyId="FEDEX" groupName="Federal Express"/>
     
     <PartyRole partyId="USPS" roleTypeId="CARRIER"/>
     <PartyRole partyId="UPS" roleTypeId="CARRIER"/>
     <PartyRole partyId="DHL" roleTypeId="CARRIER"/>
+    <PartyRole partyId="DHL_DE" roleTypeId="CARRIER"/>
     <PartyRole partyId="_NA_" roleTypeId="CARRIER"/>
     <PartyRole partyId="FEDEX" roleTypeId="CARRIER"/>
 
@@ -53,6 +56,7 @@ the Apache License, version 2.0, as stated above.
     <ShipmentMethodType description="Airmail" shipmentMethodTypeId="AIR"/>
     <ShipmentMethodType description="Third Day" shipmentMethodTypeId="THIRD_DAY"/>
     <ShipmentMethodType description="International Express" shipmentMethodTypeId="INT_EXPRESS"/>
+    <ShipmentMethodType description="International Parcel" shipmentMethodTypeId="INT_PARCEL"/>
 
     <ShipmentMethodType description="Priority Overnight" shipmentMethodTypeId="PR_OVERNIGHT"/>
     <ShipmentMethodType description="Standard Overnight" shipmentMethodTypeId="ST_OVERNIGHT"/>
@@ -164,15 +168,19 @@ the Apache License, version 2.0, as stated above.
     <CarrierShipmentMethod shipmentMethodTypeId="INT_EXPRESS" partyId="USPS" roleTypeId="CARRIER" sequenceNumber="10" carrierServiceCode="INTEXPRESS"/>
     <!-- End of USPS Data-->
 
-    <!-- DHL shipping options -->
-    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="INT_EXPRESS" sequenceNumber="1" carrierServiceCode="IE"/>
-    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="EXP_SATURDAY" sequenceNumber="2" carrierServiceCode="E SAT"/>
-    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="EXP_10_30_AM" sequenceNumber="3" carrierServiceCode="E 10.30 AM"/>
-    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="EXPRESS" sequenceNumber="4" carrierServiceCode="E"/>
+    <!-- DHL Express shipping options (carrierServiceCode is a MyDHL API product code: P Express Worldwide, M Express 10:30, Y Express 12:00, H Economy Select, N Domestic) -->
+    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="INT_EXPRESS" sequenceNumber="1" carrierServiceCode="P"/>
+    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="EXP_SATURDAY" sequenceNumber="2" carrierServiceCode="P"/>
+    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="EXP_10_30_AM" sequenceNumber="3" carrierServiceCode="M"/>
+    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="EXPRESS" sequenceNumber="4" carrierServiceCode="Y"/>
     <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="NEXT_PM" sequenceNumber="5" carrierServiceCode="N"/>
-    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="SECOND_DAY" sequenceNumber="6" carrierServiceCode="S"/>
-    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="GROUND" sequenceNumber="7" carrierServiceCode="G"/>
+    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="SECOND_DAY" sequenceNumber="6" carrierServiceCode="H"/>
+    <CarrierShipmentMethod partyId="DHL" roleTypeId="CARRIER" shipmentMethodTypeId="GROUND" sequenceNumber="7" carrierServiceCode="H"/>
     <!-- End of DHL Data-->
+    <!-- DHL Germany (Parcel DE Shipping API v2): carrierServiceCode is the DHL product. V01PAK domestic, V53WPAK international -->
+    <CarrierShipmentMethod partyId="DHL_DE" roleTypeId="CARRIER" shipmentMethodTypeId="GROUND" sequenceNumber="1" carrierServiceCode="V01PAK"/>
+    <CarrierShipmentMethod partyId="DHL_DE" roleTypeId="CARRIER" shipmentMethodTypeId="INT_PARCEL" sequenceNumber="2" carrierServiceCode="V53WPAK"/>
+    <!-- End of DHL Germany Data-->
 
     <QuantityBreak fromQuantity="0.0" quantityBreakId="9000" quantityBreakTypeId="SHIP_WEIGHT" thruQuantity="0.0"/>
     <QuantityBreak fromQuantity="0.0" quantityBreakId="9001" quantityBreakTypeId="SHIP_WEIGHT" thruQuantity="0.0"/>

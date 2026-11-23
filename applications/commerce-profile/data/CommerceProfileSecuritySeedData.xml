@@ -31,6 +31,7 @@ SPDX-License-Identifier: AGPL-3.0-only
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="CATALOG_VIEW"/>
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="CATALOG_CREATE"/>
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="CATALOG_UPDATE"/>
+    <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="PRODUCTSTORE_ATTR_UPDATE"/>
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="CATALOG_DELETE"/>
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="CATALOG_PRICE_MAINT"/>
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="ORDERMGR_VIEW"/>
@@ -85,6 +86,15 @@ SPDX-License-Identifier: AGPL-3.0-only
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="COMPLIANCE_DELETE"/>
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="SETUP_VIEW"/>
     <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="SETUP_ADMIN"/>
+    <!-- R5h: the channel hub (channel-core) and the country packs: the desk of a hosted store runs as a TENANT_OWNER login -->
+    <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="CHANNELCORE_VIEW"/>
+    <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="CHANNELCORE_UPDATE"/>
+    <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="COUNTRYPACK_VIEW"/>
+    <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="COUNTRYPACK_UPDATE"/>
+    <!-- R5h: receiveInventoryProduct reads the accounting preferences of the company (getPartyAccountingPreferences) -->
+    <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="ACCTG_PREF_VIEW"/>
+    <!-- a stock count books the inventory variance (createAcctgTransAndEntries, postAcctgTrans: ACCTG_ATX CREATE) -->
+    <SecurityGroupPermission groupId="TENANT_OWNER" permissionId="ACCTG_ATX_CREATE"/>
 
     <SecurityGroup groupId="TENANT_STAFF" description="Staff of a hosted store: orders, customers, stock and catalog updates."/>
     <SecurityGroupPermission groupId="TENANT_STAFF" permissionId="MCP_ACCESS"/>
@@ -111,6 +121,7 @@ SPDX-License-Identifier: AGPL-3.0-only
     <SecurityGroupPermission groupId="TENANT_STAFF" permissionId="CONTENTMGR_VIEW"/>
     <SecurityGroupPermission groupId="TENANT_STAFF" permissionId="CMS_VIEW"/>
     <SecurityGroupPermission groupId="TENANT_STAFF" permissionId="COMPLIANCE_VIEW"/>
+    <SecurityGroupPermission groupId="TENANT_STAFF" permissionId="ACCTG_PREF_VIEW"/>
 
     <SecurityGroup groupId="TENANT_CONTENT" description="Content editor of a hosted store: pages, media and catalog text, no code."/>
     <SecurityGroupPermission groupId="TENANT_CONTENT" permissionId="MCP_ACCESS"/>

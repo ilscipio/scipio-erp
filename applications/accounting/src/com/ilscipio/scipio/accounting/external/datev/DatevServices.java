@@ -267,15 +267,4 @@ public class DatevServices {
         return result;
     }
 
-    /**
-     *
-     * @param dctx
-     * @param context
-     * @return
-     */
-    public static Map<String, Object> exportDatevTransactionEntries(DispatchContext dctx, Map<String, Object> context) {
-        // TODO: Implement export datev data in csv format
-        return ServiceUtil.returnSuccess();
-    }
-
 }

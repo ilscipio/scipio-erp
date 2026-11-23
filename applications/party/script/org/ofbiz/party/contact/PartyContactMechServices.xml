@@ -495,7 +495,11 @@ the Apache License, version 2.0, as stated above.
             </if-empty>
             <check-errors />
         </if-not-empty>
-        <call-service service-name="createPartyPostalAddress" in-map-name="parameters">
+        <!-- SCIPIO: 4.0.0: only the fields of createPartyPostalAddress: the parameters of this service also hold
+            setShippingPurpose, setBillingPurpose and productStoreId, which the strict parameter check refuses
+            ("Unknown parameter found"; the guest checkout of the shop failed at the address step) -->
+        <set-service-fields service-name="createPartyPostalAddress" map="parameters" to-map="createPostalAddressCtx"/>
+        <call-service service-name="createPartyPostalAddress" in-map-name="createPostalAddressCtx">
             <result-to-field result-name="contactMechId" field="parameters.contactMechId"/>
             <result-to-result result-name="contactMechId"/>
         </call-service>
@@ -562,7 +566,8 @@ the Apache License, version 2.0, as stated above.
             </condition>
             <then>
                 <if-compare-field field="partyProfileDefault.defaultBillAddr" operator="not-equals" to-field="partyProfileDefault.defaultShipAddr">
-                    <call-service service-name="updatePartyPostalAddress" in-map-name="parameters">
+                    <set-service-fields service-name="updatePartyPostalAddress" map="parameters" to-map="updatePartyPostalAddressMap"/>
+                    <call-service service-name="updatePartyPostalAddress" in-map-name="updatePartyPostalAddressMap">
                         <result-to-field result-name="contactMechId" field="parameters.contactMechId"/>
                         <result-to-result result-name="contactMechId"/>
                     </call-service>
@@ -591,7 +596,8 @@ the Apache License, version 2.0, as stated above.
                 </if-compare-field>
             </then>
             <else>
-                <call-service service-name="updatePartyPostalAddress" in-map-name="parameters">
+                <set-service-fields service-name="updatePartyPostalAddress" map="parameters" to-map="updatePartyPostalAddressMap"/>
+                <call-service service-name="updatePartyPostalAddress" in-map-name="updatePartyPostalAddressMap">
                     <result-to-field result-name="contactMechId" field="parameters.contactMechId"/>
                     <result-to-result result-name="contactMechId"/>
                 </call-service>

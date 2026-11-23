@@ -37,6 +37,7 @@ public class ComplianceEntities {
             @Field(name = "jurisdictions", type = "description", description = "Comma list, e.g. EU,US,US-CA"),
             @Field(name = "consentMode", type = "id", description = "EU_OPT_IN, US_OPT_OUT or AUTO"),
             @Field(name = "legalName", type = "name"),
+            @Field(name = "legalForm", type = "id", description = "sole_trader or company (the seller field legalForm of the country pack)"),
             @Field(name = "addressLine", type = "description"),
             @Field(name = "postalCode", type = "short-varchar"),
             @Field(name = "city", type = "name"),

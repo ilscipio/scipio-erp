@@ -597,38 +597,101 @@ public final class FacilityMcp {
         return b == null ? null : b.getBigDecimal("fromQuantity");
     }
 
-    @McpTool(topic = "shipping_rate", name = "list", description = "List the flat shipping rates of the store: for each country and method the amount and the free-from threshold. "
+    /**
+     * The flat shipping rates of a product store: {productStoreId, currencyUomId, rates}; each rate is {country, shipmentMethodTypeId, name, amount, freeFrom}.
+     * Shared by the tool shipping_rate/list and by channelProductData (the shipping of a listing).
+     */
+    public static Map<String, Object> readShippingRates(Delegator delegator, String storeId, String fallbackCurrency) throws GenericEntityException {
+        List<RateEstimate> estimates = new ArrayList<>();
+        List<Map<String, Object>> tiers = new ArrayList<>();
+        Map<String, String> countryOfGeo = new HashMap<>();
+        for (GenericValue e : rateEstimates(delegator, storeId, null, null)) {
+            String geoId = e.getString("geoIdTo");
+            if (geoId == null || geoId.isEmpty()) continue;
+            if (!countryOfGeo.containsKey(geoId)) {
+                GenericValue geo = EntityQuery.use(delegator).from("Geo").where("geoId", geoId).cache().queryOne();
+                String code = geo == null || !"COUNTRY".equals(geo.getString("geoTypeId")) ? null : cleanCountry(geo.getString("geoCode"));
+                countryOfGeo.put(geoId, code);
+            }
+            String methodType = e.getString("shipmentMethodTypeId");
+            Map<String, Object> tier = tierOf(delegator, e);
+            if (tier != null) {
+                if (countryOfGeo.get(geoId) != null) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("country", countryOfGeo.get(geoId));
+                    row.put("shipmentMethodTypeId", methodType);
+                    row.putAll(tier);
+                    tiers.add(row);
+                }
+                continue;
+            }
+            BigDecimal from = breakFrom(delegator, e);
+            if (e.getString("priceBreakId") != null && !e.getString("priceBreakId").isEmpty() && from == null) continue;
+            estimates.add(new RateEstimate(geoId, methodType, e.getBigDecimal("orderFlatPrice"), from));
+        }
+        Map<String, String> names = new HashMap<>();
+        for (String m : RATE_METHODS) {
+            GenericValue t = EntityQuery.use(delegator).from("ShipmentMethodType").where("shipmentMethodTypeId", m).cache().queryOne();
+            names.put(m, t != null && t.getString("description") != null ? t.getString("description") : m);
+        }
+        String currency = storeCurrency(delegator, storeId, fallbackCurrency);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("productStoreId", storeId);
+        out.put("currencyUomId", currency);
+        out.put("rates", foldRates(estimates, countryOfGeo, names));
+        tiers.sort((a, b) -> {
+            int c = ((String) a.get("country")).compareTo((String) b.get("country"));
+            if (c == 0) c = ((String) a.get("shipmentMethodTypeId")).compareTo((String) b.get("shipmentMethodTypeId"));
+            if (c == 0) c = ((String) a.get("basis")).compareTo((String) b.get("basis"));
+            return c != 0 ? c : ((BigDecimal) a.get("from")).compareTo((BigDecimal) b.get("from"));
+        });
+        out.put("tiers", tiers);
+        return out;
+    }
+
+    /**
+     * The tier of an estimate, {basis (weight or value), from, to (null: no upper limit), amount}, or null when the estimate is a base rate or a free-from
+     * estimate. A weight break is always a tier. A price break is a tier when the flat price is not 0 or the break has an upper limit; the free-from
+     * estimate of {@code shipping_rate set} has the flat price 0 and no upper limit.
+     */
+    static Map<String, Object> tierOf(Delegator delegator, GenericValue estimate) throws GenericEntityException {
+        String weightBreak = estimate.getString("weightBreakId");
+        String priceBreak = estimate.getString("priceBreakId");
+        boolean weight = weightBreak != null && !weightBreak.isEmpty();
+        boolean price = priceBreak != null && !priceBreak.isEmpty();
+        if (!weight && !price) return null;
+        GenericValue brk = EntityQuery.use(delegator).from("QuantityBreak").where("quantityBreakId", weight ? weightBreak : priceBreak).queryOne();
+        if (brk == null) return null;
+        BigDecimal flat = estimate.getBigDecimal("orderFlatPrice");
+        BigDecimal thru = brk.getBigDecimal("thruQuantity");
+        boolean bounded = thru != null && thru.signum() != 0;
+        if (!weight && !bounded && (flat == null || flat.signum() == 0)) return null;
+        BigDecimal from = brk.getBigDecimal("fromQuantity");
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put("basis", weight ? "weight" : "value");
+        t.put("from", from == null ? BigDecimal.ZERO : from);
+        t.put("to", bounded ? thru : null);
+        t.put("amount", flat == null ? BigDecimal.ZERO : flat);
+        return t;
+    }
+
+    /** The estimates of the country and method that are not tiers (base rate and free-from estimate), in id order. */
+    private static List<GenericValue> nonTierEstimates(Delegator delegator, String storeId, String method, String geoId) throws GenericEntityException {
+        List<GenericValue> out = new ArrayList<>();
+        for (GenericValue e : rateEstimates(delegator, storeId, method, geoId)) {
+            if (tierOf(delegator, e) == null) out.add(e);
+        }
+        return out;
+    }
+
+    @McpTool(topic = "shipping_rate", name = "list", description = "List the flat shipping rates of the store: for each country and method the amount and the free-from threshold, and the tiers (by weight or by order value) in the list tiers. "
             + "The checkout charges the rate of the country of the ship-to address.", readOnly = true, order = 10)
     public static Object listShippingRates(McpCallContext ctx,
             @McpParam(name = "productStoreId", description = "Default: the product store of the server", required = false) String productStoreId) throws McpToolException {
         Delegator delegator = ctx.getDelegator();
         try {
             String storeId = rateStore(ctx, productStoreId);
-            List<RateEstimate> estimates = new ArrayList<>();
-            Map<String, String> countryOfGeo = new HashMap<>();
-            for (GenericValue e : rateEstimates(delegator, storeId, null, null)) {
-                String geoId = e.getString("geoIdTo");
-                if (geoId == null || geoId.isEmpty()) continue;
-                if (!countryOfGeo.containsKey(geoId)) {
-                    GenericValue geo = EntityQuery.use(delegator).from("Geo").where("geoId", geoId).cache().queryOne();
-                    String code = geo == null || !"COUNTRY".equals(geo.getString("geoTypeId")) ? null : cleanCountry(geo.getString("geoCode"));
-                    countryOfGeo.put(geoId, code);
-                }
-                String methodType = e.getString("shipmentMethodTypeId");
-                BigDecimal from = breakFrom(delegator, e);
-                if (e.getString("priceBreakId") != null && !e.getString("priceBreakId").isEmpty() && from == null) continue;
-                estimates.add(new RateEstimate(geoId, methodType, e.getBigDecimal("orderFlatPrice"), from));
-            }
-            Map<String, String> names = new HashMap<>();
-            for (String m : RATE_METHODS) {
-                GenericValue t = EntityQuery.use(delegator).from("ShipmentMethodType").where("shipmentMethodTypeId", m).cache().queryOne();
-                names.put(m, t != null && t.getString("description") != null ? t.getString("description") : m);
-            }
-            String currency = storeCurrency(delegator, storeId, ctx.getCurrencyUomId());
-            Map<String, Object> out = new LinkedHashMap<>();
-            out.put("productStoreId", storeId);
-            out.put("currencyUomId", currency);
-            out.put("rates", foldRates(estimates, countryOfGeo, names));
+            Map<String, Object> out = readShippingRates(delegator, storeId, ctx.getCurrencyUomId());
             return ResultConverter.toJson(out);
         } catch (GenericEntityException e) {
             throw new McpToolException("Shipping rate lookup failed: " + e.getMessage());
@@ -670,7 +733,7 @@ public final class FacilityMcp {
             String methId = ensureRateMethod(ctx, storeId, method);
             List<GenericValue> bases = new ArrayList<>();
             List<GenericValue> frees = new ArrayList<>();
-            splitEstimates(rateEstimates(delegator, storeId, method, geoId), bases, frees);
+            splitEstimates(nonTierEstimates(delegator, storeId, method, geoId), bases, frees);
             GenericValue base = bases.isEmpty() ? null : bases.get(0);
             GenericValue free = frees.isEmpty() ? null : frees.get(0);
             // exactly one base estimate and at most one free-from estimate for each country and method: the others (duplicates) go
@@ -709,6 +772,167 @@ public final class FacilityMcp {
         }
     }
 
+    /**
+     * SCIPIO: CORE: tiers by weight or by order value of one country and method. Each tier is a ShipmentCostEstimate with a weight break (basis weight) or a
+     * price break (basis value) and the flat price of the tier. The call replaces all tiers of the country, method and basis; the base rate and the free-from
+     * estimate stay.
+     */
+    @McpTool(topic = "shipping_rate", name = "tier_set", description = "Set the shipping tiers of one country, method and basis. basis: weight (the total weight of the order) "
+            + "or value (the order total). tiers: a list of {from, to, amount}; to is empty for no upper limit. The call replaces all tiers of the country, method and basis; "
+            + "an empty list removes them.", readOnly = false, destructive = "false", order = 25)
+    public static Object setShippingTiers(McpCallContext ctx,
+            @McpParam(name = "country", description = "ISO 3166 alpha-2 code, e.g. GB", required = true) String country,
+            @McpParam(name = "basis", description = "weight or value", required = true) String basis,
+            @McpParam(name = "tiers", description = "List of {from, to, amount}", required = true, type = "array") List<Object> tiers,
+            @McpParam(name = "shipmentMethodTypeId", description = "STANDARD (default) or EXPRESS", required = false) String shipmentMethodTypeId,
+            @McpParam(name = "productStoreId", description = "Default: the product store of the server", required = false) String productStoreId) throws McpToolException {
+        ctx.requirePermission("FACILITY_UPDATE");
+        String code = cleanCountry(country);
+        if (code == null) throw new McpToolException("invalid_country: send the two-letter country code");
+        String b = basis == null ? "" : basis.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!"weight".equals(b) && !"value".equals(b)) throw new McpToolException("invalid_basis: use weight or value");
+        String method = shipmentMethodTypeId == null || shipmentMethodTypeId.trim().isEmpty() ? RATE_STANDARD : shipmentMethodTypeId.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!RATE_METHODS.contains(method)) throw new McpToolException("invalid_method: use STANDARD or EXPRESS");
+        List<BigDecimal[]> parsed = parseTiers(tiers);
+        Delegator delegator = ctx.getDelegator();
+        try {
+            String storeId = rateStore(ctx, productStoreId);
+            String geoId = geoOfCountry(delegator, code);
+            if (geoId == null) throw new McpToolException("invalid_country: the country " + code + " is not known");
+            String methId = ensureRateMethod(ctx, storeId, method);
+            String breakField = "weight".equals(b) ? "weightBreakId" : "priceBreakId";
+            // A value tier with the amount 0 and no upper limit is the same as the free-from estimate of shipping_rate set, and list shows it
+            // as freeFrom. It replaces that estimate, so a repeat of tier_set does not double it.
+            boolean opensFree = false;
+            if ("value".equals(b)) {
+                for (BigDecimal[] t : parsed) {
+                    if (t[1].signum() == 0 && t[2].signum() == 0) opensFree = true;
+                }
+            }
+            // One transaction: when a new tier fails, the old tiers stay
+            boolean began = org.ofbiz.entity.transaction.TransactionUtil.begin();
+            boolean done = false;
+            try {
+                for (GenericValue e : rateEstimates(delegator, storeId, method, geoId)) {
+                    Map<String, Object> t = tierOf(delegator, e);
+                    if (t != null && b.equals(t.get("basis"))) {
+                        removeEstimate(ctx, e, null);
+                    } else if (t == null && opensFree && e.getString("priceBreakId") != null && !e.getString("priceBreakId").isEmpty()) {
+                        removeEstimate(ctx, e, null);
+                    }
+                }
+                for (BigDecimal[] t : parsed) {
+                    Map<String, Object> bp = new LinkedHashMap<>();
+                    bp.put("fromQuantity", t[0]);
+                    bp.put("thruQuantity", t[1]);
+                    Set<String> before = breakIds(delegator, t[0], t[1]);
+                    ctx.runService("createQuantityBreak", bp);
+                    String breakId = newId(before, breakIds(delegator, t[0], t[1]));
+                    if (breakId == null) throw new McpToolException("The break of the tier was not created");
+                    Map<String, Object> params = new LinkedHashMap<>();
+                    params.put("orderFlatPrice", t[2]);
+                    params.put("shipmentMethodTypeId", method);
+                    params.put("carrierPartyId", RATE_CARRIER);
+                    params.put("carrierRoleTypeId", "CARRIER");
+                    params.put("productStoreShipMethId", methId);
+                    params.put("productStoreId", storeId);
+                    params.put("geoIdTo", geoId);
+                    params.put(breakField, breakId);
+                    ctx.runService("createShipmentCostEstimate", params);
+                }
+                done = true;
+            } finally {
+                if (done) {
+                    org.ofbiz.entity.transaction.TransactionUtil.commit(began);
+                } else {
+                    org.ofbiz.entity.transaction.TransactionUtil.rollback(began, "shipping_rate tier_set failed", null);
+                }
+            }
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("productStoreId", storeId);
+            out.put("country", code);
+            out.put("shipmentMethodTypeId", method);
+            out.put("basis", b);
+            out.put("tiers", parsed.size());
+            return ResultConverter.toJson(out);
+        } catch (GenericEntityException e) {
+            throw new McpToolException("Setting the shipping tiers failed: " + e.getMessage());
+        }
+    }
+
+    /** The tiers of the input as {from, to (0: no limit), amount}, checked: from 0 or more, to above from, amount 0 to the maximum, no overlap, at most 20. */
+    static List<BigDecimal[]> parseTiers(List<Object> tiers) throws McpToolException {
+        List<BigDecimal[]> out = new ArrayList<>();
+        if (tiers == null) return out;
+        if (tiers.size() > 20) throw new McpToolException("invalid_tiers: at most 20 tiers");
+        for (Object o : tiers) {
+            if (!(o instanceof Map)) throw new McpToolException("invalid_tiers: each tier is an object {from, to, amount}");
+            Map<?, ?> t = (Map<?, ?>) o;
+            BigDecimal from = tierNumber(t.get("from"));
+            Object toRaw = t.get("to");
+            BigDecimal to = toRaw == null || toRaw.toString().trim().isEmpty() ? BigDecimal.ZERO : tierNumber(toRaw);
+            BigDecimal amount = cleanRateAmount(tierNumber(t.get("amount")));
+            if (from == null || from.signum() < 0 || to == null || amount == null) {
+                throw new McpToolException("invalid_tiers: each tier needs from (0 or more), amount (0 to " + MAX_RATE.toPlainString() + ") and an empty or larger to");
+            }
+            if (to.signum() != 0 && to.compareTo(from) <= 0) throw new McpToolException("invalid_tiers: to must be above from");
+            out.add(new BigDecimal[] {from, to, amount});
+        }
+        out.sort((x, y) -> x[0].compareTo(y[0]));
+        for (int i = 1; i < out.size(); i++) {
+            BigDecimal prevTo = out.get(i - 1)[1];
+            if (prevTo.signum() == 0 || prevTo.compareTo(out.get(i)[0]) > 0) throw new McpToolException("invalid_tiers: the tiers overlap");
+        }
+        return out;
+    }
+
+    private static BigDecimal tierNumber(Object o) {
+        if (o == null) return null;
+        try {
+            return new BigDecimal(o.toString().trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    @McpTool(topic = "shipping_rate", name = "tier_remove", description = "Remove all shipping tiers of one country and method, for one basis (weight or value) or for both when basis is empty.",
+            readOnly = false, destructive = "true", requiresConfirmation = true, order = 35)
+    public static Object removeShippingTiers(McpCallContext ctx,
+            @McpParam(name = "country", description = "ISO 3166 alpha-2 code, e.g. GB", required = true) String country,
+            @McpParam(name = "basis", description = "weight or value; empty for both", required = false) String basis,
+            @McpParam(name = "shipmentMethodTypeId", description = "STANDARD (default) or EXPRESS", required = false) String shipmentMethodTypeId,
+            @McpParam(name = "productStoreId", required = false) String productStoreId) throws McpToolException {
+        ctx.requirePermission("FACILITY_UPDATE");
+        String code = cleanCountry(country);
+        if (code == null) throw new McpToolException("invalid_country: send the two-letter country code");
+        String b = basis == null ? "" : basis.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!b.isEmpty() && !"weight".equals(b) && !"value".equals(b)) throw new McpToolException("invalid_basis: use weight or value");
+        String method = shipmentMethodTypeId == null || shipmentMethodTypeId.trim().isEmpty() ? RATE_STANDARD : shipmentMethodTypeId.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!RATE_METHODS.contains(method)) throw new McpToolException("invalid_method: use STANDARD or EXPRESS");
+        Delegator delegator = ctx.getDelegator();
+        try {
+            String storeId = rateStore(ctx, productStoreId);
+            String geoId = geoOfCountry(delegator, code);
+            int removed = 0;
+            if (geoId != null) {
+                for (GenericValue e : rateEstimates(delegator, storeId, method, geoId)) {
+                    Map<String, Object> t = tierOf(delegator, e);
+                    if (t != null && (b.isEmpty() || b.equals(t.get("basis")))) {
+                        removeEstimate(ctx, e, null);
+                        removed++;
+                    }
+                }
+            }
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("country", code);
+            out.put("shipmentMethodTypeId", method);
+            out.put("removed", removed);
+            return ResultConverter.toJson(out);
+        } catch (GenericEntityException e) {
+            throw new McpToolException("Removing the shipping tiers failed: " + e.getMessage());
+        }
+    }
+
     @McpTool(topic = "shipping_rate", name = "remove", description = "Remove the flat shipping rate of one country and method (for example the faster option).",
             readOnly = false, destructive = "true", requiresConfirmation = true, order = 30)
     public static Object removeShippingRate(McpCallContext ctx,
@@ -726,7 +950,7 @@ public final class FacilityMcp {
             String geoId = geoOfCountry(delegator, code);
             int removed = 0;
             if (geoId != null) {
-                for (GenericValue e : rateEstimates(delegator, storeId, method, geoId)) {
+                for (GenericValue e : nonTierEstimates(delegator, storeId, method, geoId)) {
                     removeEstimate(ctx, e, null);
                     removed++;
                 }
@@ -802,6 +1026,7 @@ public final class FacilityMcp {
     private static void removeEstimate(McpCallContext ctx, GenericValue estimate, String keepBreakId) throws McpToolException, GenericEntityException {
         if (estimate == null) return;
         String breakId = estimate.getString("priceBreakId");
+        if (breakId == null || breakId.isEmpty()) breakId = estimate.getString("weightBreakId");
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("shipmentCostEstimateId", estimate.getString("shipmentCostEstimateId"));
         ctx.runService("deleteShipmentCostEstimate", params);
@@ -824,8 +1049,12 @@ public final class FacilityMcp {
 
     /** The ids of the price breaks from the threshold with no upper limit. */
     private static Set<String> breakIds(Delegator delegator, BigDecimal threshold) throws GenericEntityException {
+        return breakIds(delegator, threshold, BigDecimal.ZERO);
+    }
+
+    private static Set<String> breakIds(Delegator delegator, BigDecimal from, BigDecimal thru) throws GenericEntityException {
         Set<String> ids = new java.util.HashSet<>();
-        for (GenericValue b : EntityQuery.use(delegator).from("QuantityBreak").where("fromQuantity", threshold, "thruQuantity", BigDecimal.ZERO).queryList()) {
+        for (GenericValue b : EntityQuery.use(delegator).from("QuantityBreak").where("fromQuantity", from, "thruQuantity", thru).queryList()) {
             ids.add(b.getString("quantityBreakId"));
         }
         return ids;
@@ -945,6 +1174,7 @@ public final class FacilityMcp {
                 row.put("supplierLeadTimeDays", leadDays);
                 row.put("daysOfCover", daysOfCover);
                 row.put("suggestedQuantity", suggestedQuantity);
+                row.put("lowStock", lowStock);
                 rows.add(row);
             }
 

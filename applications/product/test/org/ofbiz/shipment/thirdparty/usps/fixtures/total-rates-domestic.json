@@ -1,0 +1,82 @@
+{
+  "rateOptions": [
+    {
+      "totalBasePrice": 9.17,
+      "totalPrice": 9.17,
+      "rates": [
+        {
+          "description": "Priority Mail Flat Rate Envelope",
+          "priceType": "RETAIL",
+          "price": 9.17,
+          "weight": 1.0,
+          "dimWeight": 0.0,
+          "fees": [],
+          "startDate": "2025-07-13",
+          "endDate": "",
+          "mailClass": "PRIORITY_MAIL",
+          "zone": "05",
+          "processingCategory": "MACHINABLE",
+          "rateIndicator": "FE",
+          "destinationEntryFacilityType": "NONE",
+          "SKU": "DPXX0XXXXX07200"
+        }
+      ],
+      "extraServices": []
+    },
+    {
+      "totalBasePrice": 12.40,
+      "totalPrice": 12.40,
+      "rates": [
+        {
+          "description": "Priority Mail Single-piece",
+          "priceType": "RETAIL",
+          "price": 12.40,
+          "weight": 3.0,
+          "dimWeight": 0.0,
+          "fees": [],
+          "startDate": "2025-07-13",
+          "endDate": "",
+          "mailClass": "PRIORITY_MAIL",
+          "zone": "05",
+          "processingCategory": "MACHINABLE",
+          "rateIndicator": "SP",
+          "destinationEntryFacilityType": "NONE",
+          "SKU": "DPXX0XXXXX07201"
+        }
+      ],
+      "extraServices": []
+    },
+    {
+      "totalBasePrice": 7.17,
+      "totalPrice": 9.17,
+      "rates": [
+        {
+          "description": "Connect Local Nonstandard DDU ",
+          "priceType": "COMMERCIAL",
+          "price": 7.17,
+          "weight": 8.0,
+          "dimWeight": 0.0,
+          "fees": [ { "name": "Nonstandard Length > 22", "SKU": "D811XVUXXXX0000", "price": 2.00 } ],
+          "startDate": "2025-07-13",
+          "endDate": "2025-10-04",
+          "mailClass": "USPS_CONNECT_LOCAL",
+          "zone": "05",
+          "processingCategory": "NONSTANDARD",
+          "rateIndicator": "LC",
+          "destinationEntryFacilityType": "DESTINATION_DELIVERY_UNIT",
+          "SKU": "DVGXXXXUXC00080"
+        }
+      ],
+      "extraServices": [
+        {
+          "extraService": "920",
+          "name": "USPS Tracking",
+          "priceType": "COMMERCIAL",
+          "price": 0.00,
+          "warnings": [ { "warningCode": "001", "warningDescription": "Contract rate not found for request. Published rate returned." } ],
+          "SKU": "DXTV0EXXXCX0000"
+        }
+      ]
+    }
+  ]
+}

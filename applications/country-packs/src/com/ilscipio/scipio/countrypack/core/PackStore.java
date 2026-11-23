@@ -192,4 +192,12 @@ public interface PackStore {
      * field that is empty: the engine never changes a value that the seller has set.
      */
     void mergeProfile(String storeId, List<String> jurisdictions, Map<String, String> defaults);
+
+    /**
+     * Writes the seller fields into the compliance profile of the store (makes the profile when it is missing). A null value
+     * clears the field. The other fields of the profile stay.
+     *
+     * @return the fields that changed
+     */
+    List<String> saveSellerProfile(String storeId, Map<String, String> fields);
 }

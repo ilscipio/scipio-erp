@@ -75,6 +75,7 @@ public class FacilityShipmentGatewayConfigScreens {
     @Action(type = ActionType.SET, field = "shipmentGatewayConfigId", fromField = "parameters.shipmentGatewayConfigId")
     @Action(type = ActionType.ENTITY_ONE, entityName = "ShipmentGatewayConfig", valueField = "shipmentGatewayConfig")
     @Action(type = ActionType.ENTITY_ONE, entityName = "ShipmentGatewayDhl", valueField = "shipmentGatewayDhl", fieldMaps = {@FieldMap(fieldName = "shipmentGatewayConfigId", fromField = "parameters.shipmentGatewayConfigId")})
+    @Action(type = ActionType.ENTITY_ONE, entityName = "ShipmentGatewayDhlDe", valueField = "shipmentGatewayDhlDe", fieldMaps = {@FieldMap(fieldName = "shipmentGatewayConfigId", fromField = "parameters.shipmentGatewayConfigId")})
     @Action(type = ActionType.ENTITY_ONE, entityName = "ShipmentGatewayFedex", valueField = "shipmentGatewayFedex", fieldMaps = {@FieldMap(fieldName = "shipmentGatewayConfigId", fromField = "parameters.shipmentGatewayConfigId")})
     @Action(type = ActionType.ENTITY_ONE, entityName = "ShipmentGatewayUsps", valueField = "shipmentGatewayUsps", fieldMaps = {@FieldMap(fieldName = "shipmentGatewayConfigId", fromField = "parameters.shipmentGatewayConfigId")})
     @Action(type = ActionType.ENTITY_ONE, entityName = "ShipmentGatewayUps", valueField = "shipmentGatewayUps", fieldMaps = {@FieldMap(fieldName = "shipmentGatewayConfigId", fromField = "parameters.shipmentGatewayConfigId")})
@@ -92,6 +93,12 @@ public class FacilityShipmentGatewayConfigScreens {
                         @Screenlet(title = "${uiLabelMap.PageTitleUpdateShipmentGatewayConfigDhl}", includeForms = {
                             @IncludeForm(name = "EditShipmentGatewayConfigDhl", location = "component://product//widget/facility/ShipmentGatewayConfigForms.xml"
                         )})})),
+                        @InlineSection(condition = @com.ilscipio.scipio.widget.def.screen.Condition(not = true, functionalConditions = {
+                            @Condition(type = Empty.class, params = {"shipmentGatewayDhlDe"
+                        })}), widgets = @InlineWidgets(screenlets = {
+                            @Screenlet(title = "${uiLabelMap.PageTitleUpdateShipmentGatewayConfigDhlDe}", includeForms = {
+                                @IncludeForm(name = "EditShipmentGatewayConfigDhlDe", location = "component://product//widget/facility/ShipmentGatewayConfigForms.xml"
+                            )})})),
                         @InlineSection(condition = @com.ilscipio.scipio.widget.def.screen.Condition(not = true, functionalConditions = {
                             @Condition(type = Empty.class, params = {"shipmentGatewayFedex"
                         })}), widgets = @InlineWidgets(screenlets = {

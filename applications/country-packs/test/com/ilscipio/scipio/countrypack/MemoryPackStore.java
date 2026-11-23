@@ -129,4 +129,20 @@ class MemoryPackStore implements PackStore {
         jurisdictions.addAll(juris);
         defaults.forEach(profile::putIfAbsent);
     }
+
+    @Override
+    public List<String> saveSellerProfile(String storeId, Map<String, String> fields) {
+        List<String> changed = new ArrayList<>();
+        fields.forEach((k, v) -> {
+            if (!java.util.Objects.equals(profile.get(k), v)) {
+                changed.add(k);
+                if (v == null) {
+                    profile.remove(k);
+                } else {
+                    profile.put(k, v);
+                }
+            }
+        });
+        return changed;
+    }
 }

@@ -994,6 +994,8 @@ public class ShipmentServices {
             // for DHL, we just need to confirm the shipment to get the label.  Other carriers may have more elaborate requirements.
             if ("DHL".equals(carrierPartyId)) {
                 dispatcher.runAsync("dhlShipmentConfirm", input);
+            } else if ("DHL_DE".equals(carrierPartyId)) {
+                dispatcher.runAsync("dhlDeShipmentCreate", input);
             } else {
                 Debug.logError(carrierPartyId + " is not supported at this time.  Sorry.", module);
             }

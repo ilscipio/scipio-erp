@@ -44,6 +44,22 @@ public class ShipmentgatewayServices {
     public interface UpdateShipmentGatewayConfigDhl {}
 
     /**
+     * Update Shipment Gateway Config DHL Germany
+     */
+    @Service(
+        name = "updateShipmentGatewayConfigDhlDe",
+        engine = "simple",
+        location = "component://product/script/org/ofbiz/shipment/shipment/ShipmentGatewayConfigServices.xml",
+        invoke = "updateShipmentGatewayConfigDhlDe",
+        description = "Update Shipment Gateway Config DHL Germany",
+        entityAttributes = {
+            @EntityAttributes(entityName = "ShipmentGatewayDhlDe", mode = "IN", include = "pk"),
+            @EntityAttributes(entityName = "ShipmentGatewayDhlDe", mode = "IN", include = "nonpk", optional = "true")
+        }
+    )
+    public interface UpdateShipmentGatewayConfigDhlDe {}
+
+    /**
      * Update Shipment Gateway Config FedEx
      */
     @Service(

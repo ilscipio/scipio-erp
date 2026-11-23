@@ -53,7 +53,11 @@ import com.ilscipio.scipio.mcp.registry.McpToolException;
                     readOnly = false, requiresConfirmation = true, order = 20),
             @McpServiceTool(service = "countryPackCompleteTask", topic = "country-packs", name = "complete_task",
                     description = "Set the state of a setup task: DONE (with the registration number), NOT_NEEDED or NEEDS_YOU.",
-                    readOnly = false, order = 30)
+                    readOnly = false, order = 30),
+            @McpServiceTool(service = "countryPackSaveSeller", topic = "country-packs", name = "save_seller",
+                    description = "Write the seller form into the compliance profile of the store (legal name, legal form, address, contact, "
+                            + "VAT ID, register). An empty value clears a field.",
+                    readOnly = false, order = 35)
         })
 public final class CountryPackMcp {
 

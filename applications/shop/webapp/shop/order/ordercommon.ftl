@@ -27,7 +27,7 @@ SCIPIO: Local order template common defs
         <#local formName = "checkoutInfoForm">
       </#if>
     </#if>
-    <@row>
+    <@row class="+shop-step-nav">
       <@cell columns=6>
         <@menu type="button">
         <#if directLinks>

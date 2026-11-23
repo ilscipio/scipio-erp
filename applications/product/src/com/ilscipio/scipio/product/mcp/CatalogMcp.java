@@ -658,21 +658,325 @@ public final class CatalogMcp {
         }
     }
 
-    @McpTool(topic = "product", name = "price_set", description = "Set or create a product price for a currency and purpose.",
+    /**
+     * SCIPIO: CORE: updates one variant in one call. Each field is optional and runs the core service of its own (updateProduct, updateProductPrice or
+     * createProductPrice, create or updateGoodIdentification, the inventory count, archiveProduct), so permissions and audit rows are those of the services.
+     */
+    @McpTool(topic = "product", name = "variant_update", description = "Update one variant of a product: name, price, SKU, stock (the counted quantity on hand in the inventory facility) "
+            + "and archive (true ends the sales of the variant). Send only the fields to change.",
+            readOnly = false, destructive = "false", order = 48)
+    public static Object updateVariant(McpCallContext ctx,
+            @McpParam(name = "productId", description = "Id of the variant", required = true) String productId,
+            @McpParam(name = "name", description = "New product name", required = false) String name,
+            @McpParam(name = "price", description = "New default price in the currency of the session or store", required = false) BigDecimal price,
+            @McpParam(name = "currencyUomId", description = "Currency of the price; default the session currency", required = false) String currencyUomId,
+            @McpParam(name = "sku", description = "New SKU (good identification type SKU)", required = false) String sku,
+            @McpParam(name = "stock", description = "Counted quantity on hand, 0 or more", required = false) BigDecimal stock,
+            @McpParam(name = "facilityId", description = "Facility of the stock; default the inventory facility of the store", required = false) String facilityId,
+            @McpParam(name = "archive", description = "true ends the sales of the variant", required = false) Boolean archive) throws McpToolException {
+        ctx.requirePermission("CATALOG_UPDATE");
+        if (productId == null || productId.isBlank()) throw new McpToolException("productId is required");
+        if (stock != null && stock.signum() < 0) throw new McpToolException("invalid_stock: the stock is 0 or more");
+        if (price != null && price.signum() < 0) throw new McpToolException("invalid_price: the price is 0 or more");
+        Delegator delegator = ctx.getDelegator();
+        try {
+            GenericValue product = EntityQuery.use(delegator).from("Product").where("productId", productId.trim()).queryOne();
+            if (product == null) throw new McpToolException("Unknown product " + productId);
+            if (!"Y".equals(product.getString("isVariant"))) throw new McpToolException("not_a_variant: " + productId + " is not a variant");
+            String id = product.getString("productId");
+            // all permission and facility checks come before the first write
+            String facility = null;
+            if (stock != null) {
+                // A stock change needs the permission of the inventory tools too, and only the inventory facility of the store (no free facility id).
+                ctx.requirePermission("FACILITY_UPDATE");
+                facility = storeInventoryFacility(ctx);
+                if (facilityId != null && !facilityId.isBlank() && !facility.equals(facilityId.trim())) {
+                    throw new McpToolException("invalid_facility: variant_update changes the stock of the inventory facility of the store only");
+                }
+            }
+            List<String> changed = new ArrayList<>();
+            if (name != null && !name.isBlank()) {
+                Map<String, Object> p = new LinkedHashMap<>();
+                p.put("productId", id);
+                p.put("productName", name.trim());
+                ctx.runService("updateProduct", p);
+                changed.add("name");
+            }
+            if (price != null) {
+                upsertProductPrice(ctx, id, price, currencyUomId, null, null, null, null);
+                changed.add("price");
+            }
+            if (sku != null && !sku.isBlank()) {
+                GenericValue gi = EntityQuery.use(delegator).from("GoodIdentification")
+                        .where("productId", id, "goodIdentificationTypeId", "SKU").queryOne();
+                Map<String, Object> g = new LinkedHashMap<>();
+                g.put("productId", id);
+                g.put("goodIdentificationTypeId", "SKU");
+                g.put("idValue", sku.trim());
+                ctx.runService(gi == null ? "createGoodIdentification" : "updateGoodIdentification", g);
+                changed.add("sku");
+            }
+            if (stock != null) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("productId", id);
+                row.put("quantityOnHand", stock);
+                row.put("comments", "Stock set with variant_update");
+                FacilityMcp.applyInventoryCount(ctx, facility, new ArrayList<Object>(List.of(row)), Boolean.TRUE);
+                changed.add("stock");
+            }
+            if (Boolean.TRUE.equals(archive)) {
+                Map<String, Object> a = new LinkedHashMap<>();
+                a.put("productId", id);
+                ctx.runService("archiveProduct", a);
+                changed.add("archive");
+            }
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("productId", id);
+            out.put("changed", changed);
+            return ResultConverter.toJson(out);
+        } catch (GenericEntityException e) {
+            throw new McpToolException("Variant update failed for " + productId + ": " + e.getMessage());
+        }
+    }
+
+    private static String storeInventoryFacility(McpCallContext ctx) throws McpToolException, GenericEntityException {
+        String storeId = ctx.getProductStoreId();
+        GenericValue store = storeId == null ? null : EntityQuery.use(ctx.getDelegator()).from("ProductStore").where("productStoreId", storeId).cache().queryOne();
+        String f = store == null ? null : store.getString("inventoryFacilityId");
+        if (f == null || f.isBlank()) throw new McpToolException("facilityId is required (the store has no inventory facility)");
+        return f;
+    }
+
+    /** SCIPIO: CORE: a new option value (a selectable product feature, for example a size) for a virtual product; an existing value of the same type and name is reused. */
+    @McpTool(topic = "product", name = "option_value_add", description = "Add an option value (for example the size XL) to a virtual product: a product feature of the given type "
+            + "that the buyer can select. An existing feature with the same type and name is reused. Returns productFeatureId; variant_add then uses it.",
+            readOnly = false, destructive = "false", order = 47)
+    public static Object addOptionValue(McpCallContext ctx,
+            @McpParam(name = "productId", description = "Id of the virtual product", required = true) String productId,
+            @McpParam(name = "productFeatureTypeId", description = "Feature type, for example SIZE or COLOR", required = true) String productFeatureTypeId,
+            @McpParam(name = "description", description = "Name of the value, for example XL", required = true) String description) throws McpToolException {
+        ctx.requirePermission("CATALOG_UPDATE");
+        if (productId == null || productId.isBlank() || productFeatureTypeId == null || productFeatureTypeId.isBlank() || description == null || description.isBlank()) {
+            throw new McpToolException("productId, productFeatureTypeId and description are required");
+        }
+        Delegator delegator = ctx.getDelegator();
+        try {
+            if (EntityQuery.use(delegator).from("Product").where("productId", productId.trim()).queryOne() == null) throw new McpToolException("Unknown product " + productId);
+            if (EntityQuery.use(delegator).from("ProductFeatureType").where("productFeatureTypeId", productFeatureTypeId.trim()).queryOne() == null) {
+                throw new McpToolException("Unknown productFeatureTypeId " + productFeatureTypeId);
+            }
+            String type = productFeatureTypeId.trim();
+            String text = description.trim();
+            GenericValue feature = EntityQuery.use(delegator).from("ProductFeature")
+                    .where(EntityCondition.makeCondition(
+                            EntityCondition.makeCondition("productFeatureTypeId", type),
+                            EntityOperator.AND,
+                            EntityCondition.makeCondition(EntityFunction.UPPER_FIELD("description"), EntityOperator.EQUALS, text.toUpperCase(java.util.Locale.ROOT)))).queryFirst();
+            String featureId;
+            boolean created = false;
+            if (feature != null) {
+                featureId = feature.getString("productFeatureId");
+            } else {
+                Map<String, Object> f = new LinkedHashMap<>();
+                f.put("productFeatureTypeId", type);
+                f.put("description", text);
+                Map<String, Object> res = ctx.runService("createProductFeature", f);
+                featureId = res == null ? null : (String) res.get("productFeatureId");
+                if (featureId == null) throw new McpToolException("The product feature was not created");
+                created = true;
+            }
+            GenericValue appl = EntityQuery.use(delegator).from("ProductFeatureAppl")
+                    .where("productId", productId.trim(), "productFeatureId", featureId).filterByDate().queryFirst();
+            if (appl == null) {
+                Map<String, Object> a = new LinkedHashMap<>();
+                a.put("productId", productId.trim());
+                a.put("productFeatureId", featureId);
+                a.put("productFeatureApplTypeId", "SELECTABLE_FEATURE");
+                a.put("fromDate", new java.sql.Timestamp(System.currentTimeMillis()));
+                ctx.runService("applyFeatureToProduct", a);
+            }
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("productId", productId.trim());
+            out.put("productFeatureId", featureId);
+            out.put("productFeatureTypeId", type);
+            out.put("description", text);
+            out.put("created", created);
+            return ResultConverter.toJson(out);
+        } catch (GenericEntityException e) {
+            throw new McpToolException("Adding the option value failed: " + e.getMessage());
+        }
+    }
+
+    /** SCIPIO: CORE: the minimum stock of a product in a facility (ProductFacility.minimumStock); the reorder analysis and the low-stock check read it. */
+    @McpTool(topic = "product", name = "stock_min_set", description = "Set the minimum stock of a product in a facility. Stock at or below it counts as low stock "
+            + "(inventory/reorder_point reports lowStock). A value of 0 or more; creates the product facility row when it is missing.",
+            readOnly = false, destructive = "false", order = 49)
+    public static Object setMinimumStock(McpCallContext ctx,
+            @McpParam(name = "productId", required = true) String productId,
+            @McpParam(name = "minimumStock", description = "0 or more", required = true) BigDecimal minimumStock,
+            @McpParam(name = "facilityId", description = "Default: the inventory facility of the store", required = false) String facilityId) throws McpToolException {
+        ctx.requirePermission("CATALOG_UPDATE");
+        if (productId == null || productId.isBlank()) throw new McpToolException("productId is required");
+        if (minimumStock == null || minimumStock.signum() < 0) throw new McpToolException("invalid_minimum_stock: the minimum stock is 0 or more");
+        Delegator delegator = ctx.getDelegator();
+        try {
+            if (EntityQuery.use(delegator).from("Product").where("productId", productId.trim()).queryOne() == null) throw new McpToolException("Unknown product " + productId);
+            String facility = facilityId != null && !facilityId.isBlank() ? facilityId.trim() : storeInventoryFacility(ctx);
+            GenericValue pf = EntityQuery.use(delegator).from("ProductFacility").where("productId", productId.trim(), "facilityId", facility).queryOne();
+            Map<String, Object> p = new LinkedHashMap<>();
+            p.put("productId", productId.trim());
+            p.put("facilityId", facility);
+            p.put("minimumStock", minimumStock);
+            ctx.runService(pf == null ? "createProductFacility" : "updateProductFacility", p);
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("productId", productId.trim());
+            out.put("facilityId", facility);
+            out.put("minimumStock", minimumStock);
+            out.put("created", pf == null);
+            return ResultConverter.toJson(out);
+        } catch (GenericEntityException e) {
+            throw new McpToolException("Setting the minimum stock failed: " + e.getMessage());
+        }
+    }
+
+    @McpTool(topic = "product", name = "price_set", description = "Set or create a product price for a currency and purpose. "
+            + "With channelId the price is the price for that channel: store group, currency and tax rule come from the channel; give the price with tax for a tax-inclusive channel and without tax for a tax-exclusive one.",
             readOnly = false, destructive = "true", requiresConfirmation = true, order = 75)
     public static Object setProductPrice(McpCallContext ctx,
             @McpParam(name = "productId", description = "Product id", required = true) String productId,
             @McpParam(name = "price", description = "Price amount", required = true) BigDecimal price,
-            @McpParam(name = "currencyUomId", description = "Currency; default the session currency or USD", required = false) String currencyUomId,
+            @McpParam(name = "currencyUomId", description = "Currency; default the session currency or USD (with channelId: the channel currency, a different value is refused)", required = false) String currencyUomId,
             @McpParam(name = "productPriceTypeId", description = "Price type; default DEFAULT_PRICE", required = false) String productPriceTypeId,
             @McpParam(name = "productPricePurposeId", description = "Price purpose; default PURCHASE", required = false) String productPricePurposeId,
-            @McpParam(name = "productStoreGroupId", description = "Store group; default _NA_", required = false) String productStoreGroupId) throws McpToolException {
-        return upsertProductPrice(ctx, productId, price, currencyUomId, productPriceTypeId, productPricePurposeId, productStoreGroupId);
+            @McpParam(name = "productStoreGroupId", description = "Store group; default _NA_ (with channelId: a group of the channel store, default the first one)", required = false) String productStoreGroupId,
+            @McpParam(name = "taxInPrice", description = "Y if the price includes tax, N if not; with channelId it must equal the tax rule of the channel and it defaults to it", required = false) String taxInPrice,
+            @McpParam(name = "channelId", description = "Channel id, for example ebay-de: write the price the channel publishes", required = false) String channelId) throws McpToolException {
+        String tax = cleanTaxInPrice(taxInPrice);
+        if (channelId == null || channelId.isBlank()) {
+            return upsertProductPrice(ctx, productId, price, currencyUomId, productPriceTypeId, productPricePurposeId, productStoreGroupId, tax);
+        }
+        Delegator delegator = ctx.getDelegator();
+        try {
+            String id = channelId.trim().toLowerCase(java.util.Locale.ROOT);
+            GenericValue setting = EntityQuery.use(delegator).from("ChannelSetting").where("channelId", id).queryOne();
+            if (setting == null) {
+                throw new McpToolException("Unknown channel " + id + ". Connect the channel first.");
+            }
+            List<String> groups = new ArrayList<>();
+            for (GenericValue m : EntityQuery.use(delegator).from("ProductStoreGroupMember")
+                    .where("productStoreId", setting.getString("productStoreId")).orderBy("productStoreGroupId").filterByDate().queryList()) {
+                groups.add(m.getString("productStoreGroupId"));
+            }
+            requireDefaultPurchase(productPriceTypeId, productPricePurposeId);
+            List<String[]> others = new ArrayList<>();
+            for (GenericValue o : EntityQuery.use(delegator).from("ChannelSetting")
+                    .where("productStoreId", setting.getString("productStoreId")).queryList()) {
+                if (!id.equals(o.getString("channelId")) && !"N".equals(o.getString("active"))) {
+                    others.add(new String[] {o.getString("channelId"), o.getString("currencyUomId"), o.getString("pricesIncludeTax")});
+                }
+            }
+            checkTaxConflict(id, setting.getString("currencyUomId"), "Y".equals(setting.getString("pricesIncludeTax")), others);
+            ChannelPriceTarget t = channelPriceTarget(id, setting.getString("currencyUomId"),
+                    "Y".equals(setting.getString("pricesIncludeTax")), productStoreGroupId, groups, currencyUomId, tax);
+            Map<String, Object> result = upsertProductPrice(ctx, productId, price, t.currencyUomId, "DEFAULT_PRICE", "PURCHASE",
+                    t.productStoreGroupId, t.taxInPrice);
+            result.put("channelId", id);
+            return result;
+        } catch (GenericEntityException e) {
+            throw new McpToolException("Price update failed for " + productId + ": " + e.getMessage());
+        }
+    }
+
+    /** Y, N or null (not given); anything else is refused. */
+    static String cleanTaxInPrice(String v) throws McpToolException {
+        if (v == null || v.isBlank()) {
+            return null;
+        }
+        String t = v.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!"Y".equals(t) && !"N".equals(t)) {
+            throw new McpToolException("taxInPrice is Y or N");
+        }
+        return t;
+    }
+
+    /** The row a channel price needs: currency, store group and taxInPrice. */
+    static final class ChannelPriceTarget {
+        final String currencyUomId;
+        final String productStoreGroupId;
+        final String taxInPrice;
+
+        ChannelPriceTarget(String currencyUomId, String productStoreGroupId, String taxInPrice) {
+            this.currencyUomId = currencyUomId;
+            this.productStoreGroupId = productStoreGroupId;
+            this.taxInPrice = taxInPrice;
+        }
+    }
+
+    /**
+     * R1N: checks a channel price against the channel and returns the row to write. Never converts a currency and never adds or removes tax:
+     * a currency or a taxInPrice that differs from the channel is refused.
+     */
+    static ChannelPriceTarget channelPriceTarget(String channelId, String channelCurrency, boolean channelIncludesTax,
+            String requestedGroup, List<String> channelGroups, String requestedCurrency, String requestedTaxInPrice) throws McpToolException {
+        if (channelCurrency == null || channelCurrency.isBlank()) {
+            throw new McpToolException("The channel " + channelId + " has no currency");
+        }
+        if (requestedCurrency != null && !requestedCurrency.isBlank() && !requestedCurrency.trim().equalsIgnoreCase(channelCurrency)) {
+            throw new McpToolException("The channel " + channelId + " sells in " + channelCurrency + ". Give the price in " + channelCurrency
+                    + "; Scipio does not convert a currency.");
+        }
+        String rule = channelIncludesTax ? "Y" : "N";
+        if (requestedTaxInPrice != null && !requestedTaxInPrice.equals(rule)) {
+            throw new McpToolException("The channel " + channelId + " needs a price " + (channelIncludesTax ? "with" : "without")
+                    + " tax. Give the price " + (channelIncludesTax ? "with" : "without") + " tax (taxInPrice " + rule + "); Scipio does not add or remove tax.");
+        }
+        String group;
+        if (requestedGroup != null && !requestedGroup.isBlank()) {
+            group = requestedGroup.trim();
+            if (!"_NA_".equals(group) && !channelGroups.contains(group)) {
+                throw new McpToolException("The store group " + group + " does not belong to the store of the channel " + channelId);
+            }
+        } else if (!channelGroups.isEmpty()) {
+            group = channelGroups.get(0);
+        } else {
+            // no store group: the row of "_NA_" is the fallback that channelListingPrice accepts
+            group = "_NA_";
+        }
+        return new ChannelPriceTarget(channelCurrency.trim().toUpperCase(java.util.Locale.ROOT), group, rule);
+    }
+
+    /** With channelId the row is the DEFAULT_PRICE / PURCHASE row that the channel price rule reads. */
+    static void requireDefaultPurchase(String type, String purpose) throws McpToolException {
+        if ((type != null && !type.isBlank() && !"DEFAULT_PRICE".equals(type.trim()))
+                || (purpose != null && !purpose.isBlank() && !"PURCHASE".equals(purpose.trim()))) {
+            throw new McpToolException("A channel price is always the DEFAULT_PRICE row with the purpose PURCHASE. "
+                    + "Leave productPriceTypeId and productPricePurposeId out, or set them to these values.");
+        }
+    }
+
+    /**
+     * One ProductPrice row serves one store group and currency. Two channels of one store with the same currency and a different tax
+     * rule would overwrite each other, so the call is refused (open point of R1N: it needs a store group for each channel).
+     *
+     * @param others active channels of the same product store: channelId, currencyUomId, pricesIncludeTax (Y/N)
+     */
+    static void checkTaxConflict(String channelId, String currency, boolean includesTax, List<String[]> others) throws McpToolException {
+        for (String[] o : others) {
+            if (currency != null && currency.equalsIgnoreCase(o[1]) && includesTax != "Y".equals(o[2])) {
+                throw new McpToolException("The channel " + channelId + " and the channel " + o[0] + " use the store and the currency " + currency
+                        + " with different tax rules. One price row cannot serve both. Give each channel its own store group first.");
+            }
+        }
+    }
+
+    private static Map<String, Object> upsertProductPrice(McpCallContext ctx, String productId, BigDecimal price,
+            String currencyUomId, String productPriceTypeId, String productPricePurposeId, String productStoreGroupId) throws McpToolException {
+        return upsertProductPrice(ctx, productId, price, currencyUomId, productPriceTypeId, productPricePurposeId, productStoreGroupId, null);
     }
 
     /** Upsert of one ProductPrice row: finds the active row by the five keys and updates it, else creates it. */
     private static Map<String, Object> upsertProductPrice(McpCallContext ctx, String productId, BigDecimal price,
-            String currencyUomId, String productPriceTypeId, String productPricePurposeId, String productStoreGroupId) throws McpToolException {
+            String currencyUomId, String productPriceTypeId, String productPricePurposeId, String productStoreGroupId, String taxInPrice) throws McpToolException {
         if (price == null) {
             throw new McpToolException("price is required");
         }
@@ -693,6 +997,9 @@ public final class CatalogMcp {
             params.put("currencyUomId", currency);
             params.put("productStoreGroupId", storeGroupId);
             params.put("price", price);
+            if (taxInPrice != null) {
+                params.put("taxInPrice", taxInPrice);
+            }
             Map<String, Object> result = new LinkedHashMap<>();
             if (existing != null) {
                 params.put("fromDate", existing.getTimestamp("fromDate"));
@@ -708,6 +1015,9 @@ public final class CatalogMcp {
             result.put("productPriceTypeId", priceTypeId);
             result.put("productPricePurposeId", pricePurposeId);
             result.put("productStoreGroupId", storeGroupId);
+            if (taxInPrice != null) {
+                result.put("taxInPrice", taxInPrice);
+            }
             return result;
         } catch (GenericEntityException e) {
             throw new McpToolException("Price update failed for " + productId + ": " + e.getMessage());

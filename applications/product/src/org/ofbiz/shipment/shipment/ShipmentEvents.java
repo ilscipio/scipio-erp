@@ -91,19 +91,15 @@ public class ShipmentEvents {
             return "error";
         }
 
-        // TODO: record the image format somehow to make this block nicer.  Right now we're just trying GIF first as a default, then if it doesn't work, trying PNG.
-        // It would be nice to store the actual type of the image alongside the image data.
+        // the content type follows the stored label bytes: PDF (DHL), PNG, GIF (UPS), ZPL text
+        String contentType = labelContentType(bytes);
         try {
-            UtilHttp.streamContentToBrowser(response, bytes, "image/gif");
+            UtilHttp.streamContentToBrowser(response, bytes, contentType);
         } catch (IOException e1) {
-            try {
-                UtilHttp.streamContentToBrowser(response, bytes, "image/png");
-            } catch (IOException e2) {
-                String errorMsg = "Error writing labelImage to OutputStream: " + e2.toString();
-                Debug.logError(e2, errorMsg, module);
-                request.setAttribute("_ERROR_MESSAGE_", errorMsg);
-                return "error";
-            }
+            String errorMsg = "Error writing labelImage to OutputStream: " + e1.toString();
+            Debug.logError(e1, errorMsg, module);
+            request.setAttribute("_ERROR_MESSAGE_", errorMsg);
+            return "error";
         }
 
         return "success";
@@ -150,6 +146,23 @@ public class ShipmentEvents {
             }
         }
         return "success";
+    }
+
+    /** Content type of a stored label by its first bytes. ZPL is text. Unknown data is a download. */
+    public static String labelContentType(byte[] b) {
+        if (b.length >= 4 && b[0] == '%' && b[1] == 'P' && b[2] == 'D' && b[3] == 'F') {
+            return "application/pdf";
+        }
+        if (b.length >= 4 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') {
+            return "image/png";
+        }
+        if (b.length >= 3 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F') {
+            return "image/gif";
+        }
+        if (b.length >= 3 && b[0] == '^' && b[1] == 'X' && b[2] == 'A') {
+            return "text/plain";
+        }
+        return "application/octet-stream";
     }
 }
 

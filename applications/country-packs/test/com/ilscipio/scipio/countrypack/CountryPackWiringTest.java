@@ -72,7 +72,7 @@ class CountryPackWiringTest {
     @Test
     void everyServiceInvokesAnExistingMethod() throws Exception {
         Set<String> services = servicesOf();
-        assertEquals(Set.of("countryPackApply", "countryPackCompleteTask", "countryPackStatus", "countryPackUpgradeAll"), services);
+        assertEquals(Set.of("countryPackApply", "countryPackCompleteTask", "countryPackSaveSeller", "countryPackStatus", "countryPackUpgradeAll"), services);
         for (Class<?> c : CountryPackServices.class.getDeclaredClasses()) {
             Service s = c.getAnnotation(Service.class);
             assertNotNull(s, c.getName());

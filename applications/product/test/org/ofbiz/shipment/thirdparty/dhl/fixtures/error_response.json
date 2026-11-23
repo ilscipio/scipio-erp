@@ -1,0 +1,1 @@
+{"instance":"/expressapi/shipments","detail":"#/customerDetails/shipperDetails: required key [countryCode] not found","title":"Validation error","message":"Unprocessable Entity","additionalDetails":["x"],"status":"998"}

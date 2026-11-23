@@ -292,6 +292,22 @@ public final class TenantResolver {
         }
     }
 
+    /** True only for the exact path /&lt;webapp&gt;/mcp: one path segment before /mcp, path parameters and query removed. */
+    static boolean isMcpEndpoint(String uri) {
+        if (uri == null) {
+            return false;
+        }
+        int q = uri.indexOf('?');
+        String path = (q >= 0) ? uri.substring(0, q) : uri;
+        StringBuilder sb = new StringBuilder();
+        for (String seg : path.split("/", -1)) {
+            int semi = seg.indexOf(';');
+            sb.append(semi >= 0 ? seg.substring(0, semi) : seg).append('/');
+        }
+        sb.setLength(sb.length() - 1);
+        return sb.toString().matches("/[^/]+/mcp");
+    }
+
     /**
      * G17: takes one of the store's request slots for this request: tenant.resolver.maxConcurrentRequests (503 when
      * no slot is free within tenant.resolver.maxWaitMs). A URI that matches tenant.resolver.heavyRequestPattern is heavy
@@ -307,7 +323,10 @@ public final class TenantResolver {
             return true;
         }
         // heavy requests (reports, exports, back-office apps) have their own, smaller pool of slots per store
-        boolean heavy = HEAVY_URI.matcher(request.getRequestURI()).matches();
+        // the MCP endpoint of a webapp (/<webapp>/mcp) has its own limits per token (mcp.rateLimit.*); /catalog/mcp and /ordermgr/mcp
+        // must not share the one heavy slot of the store with reports, or the desk of the store gets 429 on a burst of calls
+        String uri = request.getRequestURI();
+        boolean heavy = !isMcpEndpoint(uri) && HEAVY_URI.matcher(uri).matches();
         if (heavy) {
             if (MAX_CONCURRENT_HEAVY == 0) {
                 return true;

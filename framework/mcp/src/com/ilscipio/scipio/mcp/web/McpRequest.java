@@ -182,14 +182,21 @@ public final class McpRequest {
                     GenericValue webSite = EntityQuery.use(delegator).from("WebSite").where("webSiteId", wsId).cache().queryOne();
                     if (webSite != null) {
                         productStoreId = webSite.getString("productStoreId");
-                        if (productStoreId != null) {
-                            GenericValue store = EntityQuery.use(delegator).from("ProductStore").where("productStoreId", productStoreId).cache().queryOne();
-                            if (store != null) {
-                                currencyUomId = store.getString("defaultCurrencyUomId");
-                                String loc = store.getString("defaultLocaleString");
-                                if (UtilValidate.isNotEmpty(loc)) storeLocale = Locale.forLanguageTag(loc.replace('_', '-'));
-                            }
-                        }
+                    }
+                }
+                // The MCP webapp has no web site. A store pod has exactly one product store: that one is the store of the call.
+                if (productStoreId == null) {
+                    List<GenericValue> stores = EntityQuery.use(delegator).from("ProductStore").maxRows(2).cache().queryList();
+                    if (stores.size() == 1) {
+                        productStoreId = stores.get(0).getString("productStoreId");
+                    }
+                }
+                if (productStoreId != null) {
+                    GenericValue store = EntityQuery.use(delegator).from("ProductStore").where("productStoreId", productStoreId).cache().queryOne();
+                    if (store != null) {
+                        currencyUomId = store.getString("defaultCurrencyUomId");
+                        String loc = store.getString("defaultLocaleString");
+                        if (UtilValidate.isNotEmpty(loc)) storeLocale = Locale.forLanguageTag(loc.replace('_', '-'));
                     }
                 }
             } catch (GenericEntityException e) {

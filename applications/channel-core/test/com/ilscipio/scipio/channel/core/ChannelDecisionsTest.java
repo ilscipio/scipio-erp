@@ -203,6 +203,11 @@ public class ChannelDecisionsTest {
         assertEquals("EUR", MarketplaceDefaults.of("ebay", "de").currencyUomId);
         assertTrue(MarketplaceDefaults.of("ebay", "de").pricesIncludeTax);
         assertEquals("GBP", MarketplaceDefaults.of("amazon", "gb").currencyUomId);
+        assertEquals("GBP", MarketplaceDefaults.of("amazon", "uk").currencyUomId);
+        assertEquals("SEK", MarketplaceDefaults.of("amazon", "se").currencyUomId);
+        assertEquals("PLN", MarketplaceDefaults.of("amazon", "pl").currencyUomId);
+        assertTrue(MarketplaceDefaults.has("DE"));
+        assertFalse(MarketplaceDefaults.has("zz"));
         assertEquals("AUD", MarketplaceDefaults.of("ebay", "au").currencyUomId);
         assertEquals("HKD", MarketplaceDefaults.of("ebay", "hk").currencyUomId);
     }

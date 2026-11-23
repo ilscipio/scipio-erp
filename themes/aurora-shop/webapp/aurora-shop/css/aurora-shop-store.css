@@ -263,7 +263,7 @@
 .as-main .Signlogin ul.checkmark { margin: 0 0 24px; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 16px; }
 .as-main .Signlogin ul.checkmark li { display: flex; gap: 10px; align-items: baseline; }
 .as-main .Signlogin ul.checkmark li::before { content: "\2713"; font-weight: 700; color: var(--au-ok, #1a7f4b); }
-.as-main .Signlogin .has-text-right a.action-primary { display: inline-flex; min-height: 50px; padding: 0 26px; align-items: center; border-radius: 999px;
+.as-main .Signlogin .has-text-right a.action-primary:not(.action-login) { display: inline-flex; min-height: 50px; padding: 0 26px; align-items: center; border-radius: 999px;
   border: 1px solid var(--au-ink); color: var(--au-ink) !important; font-weight: 600; text-decoration: none; }
 .as-main .modal .box { border-radius: var(--as-radius, 24px); padding: 32px; }
 
@@ -294,8 +294,8 @@
 .as-main .Signlogin .section-screenlet > div { padding: 0; }
 .as-main .Signlogin .panel, .as-main .Signlogin .panel-block, .as-main .Signlogin .panel .columns { background: none !important; padding: 0; margin: 0; }
 .as-main .Signlogin .has-text-right { text-align: left !important; }
-.as-main .Signlogin .has-text-right a.action-primary { background: transparent !important; border: 1px solid var(--au-ink) !important; color: var(--au-ink) !important; }
-.as-main .Signlogin .has-text-right a.action-primary:hover { background: var(--au-ink) !important; color: var(--au-surface) !important; }
+.as-main .Signlogin .has-text-right a.action-primary:not(.action-login) { background: transparent !important; border: 1px solid var(--au-ink) !important; color: var(--au-ink) !important; }
+.as-main .Signlogin .has-text-right a.action-primary:not(.action-login):hover { background: var(--au-ink) !important; color: var(--au-surface) !important; }
 
 /* ---- Header: the account menu ------------------------------------------------------------------------------------ */
 .as-acct { position: relative; }
@@ -322,11 +322,16 @@
 .as-account-page .section-screenlet { margin-bottom: 20px; }
 
 /* ---- Inline groups: phone number parts, small inputs in a row ------------------------------------------------------ */
-.as-main .control:has(> input.field-inline) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--au-ink-3); }
+.as-main .control:has(> input.field-inline) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 8px; color: var(--au-ink-3); }
 .as-main .control > input.field-inline { width: auto; flex: 1 1 96px; min-width: 88px; }
 .as-main .control > input.field-inline[name$=_CONTACT] { flex: 3 1 150px; }
 .as-main .control > span:has(> input.field-inline) { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 110px; }
 .as-main .control > span > input.field-inline { width: 100%; }
+/* a field inside the control of another field (the e-mail address and its "Allow Solicitation?" choice): Bulma gives
+   the inner fields no space, so the address field touched the label under it */
+.as-main .control > .field + .field { margin-top: 16px; }
+/* a code field and its button in one form without field markup (the promotion code of the bag) */
+.as-main form[name=addpromocodeform] > input:not([type=hidden], [type=submit], [type=button]) + input[type=submit] { margin-top: 12px; }
 /* a note inside a closable box ("fields marked with * are required") is plain text */
 .as-main .container:has(> .notification > .info-important) { padding: 0; }
 .as-main .notification:has(> .info-important) { padding: 0; margin: 0 0 18px; border: 0; background: none; }
@@ -371,5 +376,20 @@
 .as-main .scp-precontract { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
 .as-main .scp-terms { display: flex; align-items: flex-start; gap: 12px; font-weight: 400; cursor: pointer; }
 .as-main .scp-terms input { margin-top: 3px; flex: 0 0 auto; }
+/* the button row under the bag and under each checkout step (ordercommon.ftl, showcart.ftl): stacked Bulma cells put
+   the back link left and the continue button right, one row lower; on a narrow screen the main button comes first and
+   all buttons take the full width */
+@media (max-width: 768px) {
+  .as-main .shop-step-nav.columns { display: flex; flex-direction: column-reverse; gap: 12px; margin: 24px 0 0; }
+  .as-main .shop-step-nav.columns > .column { width: 100%; padding: 0; text-align: left !important; }
+  .as-main .shop-step-nav .menu-type-button { display: flex; flex-direction: column; gap: 12px; }
+  .as-main .shop-step-nav .menu-type-button > .control, .as-main .shop-step-nav .menu-type-button > .control > a { width: 100%; margin: 0; }
+}
+/* the bag table has separator rows (a short rule over the sum column, showcart.ftl): each table row already has a rule,
+   so they only showed as empty bands above the subtotal and the total */
+.as-main form[name=cartform] table tr:has(> td > hr) { display: none; }
+/* the payment step always renders the block of additional payment methods (gift cards, accounts); a store without such
+   a method showed its label over an empty box */
+.as-main .pay-meth-supplemental:not(:has(input:not([type=hidden]), select, textarea, button, a, img, iframe)) { display: none; }
 .as-main #orderreview { display: flex; flex-direction: column; align-items: flex-end; }
 .as-main #processButton { min-height: 56px; padding: 0 32px; font-size: 17px; }

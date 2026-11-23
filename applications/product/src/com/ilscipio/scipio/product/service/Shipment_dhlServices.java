@@ -35,7 +35,7 @@ public class Shipment_dhlServices {
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.dhl.DhlServices",
         invoke = "dhlRegisterInquire",
-        description = "DHL ShipIt Register Account inquire tool",
+        description = "DEPRECATED: the MyDHL API has no account registration. Returns an error",
         attributes = {
             @Attribute(name = "postalCode", type = "String", mode = "IN"),
             @Attribute(name = "shipmentGatewayConfigId", type = "String", mode = "IN"),
@@ -53,7 +53,7 @@ public class Shipment_dhlServices {
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.dhl.DhlServices",
         invoke = "dhlRateEstimate",
-        description = "DHL ShipIt rate inquire tool",
+        description = "DHL Express rate estimate (MyDHL API GET /rates)",
         implemented = {@Implements(service = "calcShipmentEstimateInterface")},
         attributes = {
             @Attribute(name = "dhlRateCodeMap", type = "Map", mode = "OUT")
@@ -69,13 +69,55 @@ public class Shipment_dhlServices {
         engine = "java",
         location = "org.ofbiz.shipment.thirdparty.dhl.DhlServices",
         invoke = "dhlShipmentConfirm",
-        description = "DHL Shipment Confirm",
+        description = "DHL Express Shipment Confirm (MyDHL API POST /shipments): makes the shipment and the label, status SHRSCS_CONFIRMED",
         auth = "true",
-        maxRetry = "3",
+        permissionService = @PermissionService(service = "facilityGenericPermission", mainAction = "UPDATE"),
         entityAttributes = {
             @EntityAttributes(entityName = "ShipmentRouteSegment", mode = "IN", include = "pk")
         }
     )
     public interface DhlShipmentConfirm {}
+
+    /**
+     * DHL Express cancel pickup. The MyDHL API cannot delete a shipment: only a pickup booking.
+     */
+    @Service(
+        name = "dhlCancelPickup",
+        engine = "java",
+        location = "org.ofbiz.shipment.thirdparty.dhl.DhlServices",
+        invoke = "dhlCancelPickup",
+        description = "DHL Express cancel pickup (MyDHL API DELETE /pickups). The API has no call to delete a shipment or a label",
+        auth = "true",
+        permissionService = @PermissionService(service = "facilityGenericPermission", mainAction = "UPDATE"),
+        attributes = {
+            @Attribute(name = "dispatchConfirmationNumber", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "requestorName", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "reason", type = "String", mode = "IN", optional = "true")
+        },
+        entityAttributes = {
+            @EntityAttributes(entityName = "ShipmentRouteSegment", mode = "IN", include = "pk")
+        }
+    )
+    public interface DhlCancelPickup {}
+
+    /**
+     * DHL Express tracking
+     */
+    @Service(
+        name = "dhlTrackShipment",
+        engine = "java",
+        location = "org.ofbiz.shipment.thirdparty.dhl.DhlServices",
+        invoke = "dhlTrackShipment",
+        description = "DHL Express tracking (MyDHL API GET /shipments/{number}/tracking)",
+        auth = "true",
+        permissionService = @PermissionService(service = "facilityGenericPermission", mainAction = "VIEW"),
+        attributes = {
+            @Attribute(name = "trackingActivities", type = "List", mode = "OUT", optional = "true")
+        },
+        entityAttributes = {
+            @EntityAttributes(entityName = "ShipmentRouteSegment", mode = "IN", include = "pk")
+        }
+    )
+    public interface DhlTrackShipment {}
 
 }

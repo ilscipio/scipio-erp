@@ -1,0 +1,1 @@
+{"status":{"title":"Bad Request","statusCode":400,"status":400,"detail":"The request could not be processed."},"items":[{"sstatus":{"title":"Bad Request","statusCode":400,"status":400,"detail":"Invalid request"},"validationMessages":[{"property":"shipments[0].consignee.postalCode","validationMessage":"Postal code is invalid","validationState":"Error"}]}]}

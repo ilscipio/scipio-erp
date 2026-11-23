@@ -1,0 +1,7 @@
+{
+  "paymentAuthorizationToken": "header.body.signature",
+  "roles": [
+    { "roleName": "PAYER", "CRID": "12345678", "MID": "123456", "manifestMID": "123456", "accountType": "EPS", "accountNumber": "1234" },
+    { "roleName": "LABEL_OWNER", "CRID": "12345678", "MID": "123456", "manifestMID": "123456" }
+  ]
+}

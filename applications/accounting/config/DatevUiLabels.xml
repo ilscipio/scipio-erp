@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Scipio Commerce
+Copyright (C) Ilscipio GmbH
+
+This file is part of Scipio Commerce. Scipio Commerce is free software: you
+can redistribute it and modify it under the terms of the GNU Affero General
+Public License, version 3, as published by the Free Software Foundation.
+Scipio Commerce is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License
+for more details. You should have received a copy of the license with this
+work (file LICENSE). If not, see <https://www.gnu.org/licenses/agpl-3.0.html>.
+A commercial license is available from Ilscipio GmbH.
+
+SPDX-License-Identifier: AGPL-3.0-only
+-->
+<resource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://ofbiz.apache.org/dtds/ofbiz-properties.xsd">
+    <property key="DatevExport">
+        <value xml:lang="de">DATEV-Export</value>
+        <value xml:lang="en">DATEV export</value>
+    </property>
+    <property key="DatevExportHelp">
+        <value xml:lang="de">Exportiert die gebuchten Buchungen im DATEV-Format (EXTF, Buchungsstapel Version 13) für DATEV Kanzlei-Rechnungswesen, DATEV Unternehmen online und andere Programme, die DATEV-Dateien lesen. Ein Zeitraum muss in einem Wirtschaftsjahr liegen. Die Umsatzsteuer geht als Bruttobetrag mit BU-Schlüssel oder auf das Automatikkonto.</value>
+        <value xml:lang="en">Exports the posted ledger in the DATEV format (EXTF, Buchungsstapel version 13) for DATEV Kanzlei-Rechnungswesen, DATEV Unternehmen online and other programs that read DATEV files. A period must be inside one fiscal year. VAT is sent as gross amount with a BU key or on the automatic account.</value>
+    </property>
+    <property key="DatevDataCategory">
+        <value xml:lang="de">Daten</value>
+        <value xml:lang="en">Data</value>
+    </property>
+    <property key="DatevDataCategoryAll">
+        <value xml:lang="de">Alles (ZIP: Buchungen, Debitoren/Kreditoren, Kontenbeschriftungen)</value>
+        <value xml:lang="en">All (ZIP: bookings, debtors/creditors, account labels)</value>
+    </property>
+    <property key="DatevDataCategoryBookings">
+        <value xml:lang="de">Buchungsstapel</value>
+        <value xml:lang="en">Bookings (Buchungsstapel)</value>
+    </property>
+    <property key="DatevDataCategoryParties">
+        <value xml:lang="de">Debitoren/Kreditoren</value>
+        <value xml:lang="en">Debtors/creditors</value>
+    </property>
+    <property key="DatevDataCategoryAccounts">
+        <value xml:lang="de">Kontenbeschriftungen</value>
+        <value xml:lang="en">Account labels</value>
+    </property>
+    <property key="DatevIncludeExported">
+        <value xml:lang="de">Schon exportierte Buchungen einschließen</value>
+        <value xml:lang="en">Include bookings that were exported before</value>
+    </property>
+    <property key="DatevMarkExported">
+        <value xml:lang="de">Als exportiert markieren</value>
+        <value xml:lang="en">Mark as exported</value>
+    </property>
+    <property key="DatevMarkExportedHelp">
+        <value xml:lang="de">Speichert einen Exportstapel; der nächste Export lässt diese Buchungen aus.</value>
+        <value xml:lang="en">Records an export batch; the next export leaves these bookings out.</value>
+    </property>
+    <property key="DatevDownload">
+        <value xml:lang="de">Herunterladen</value>
+        <value xml:lang="en">Download</value>
+    </property>
+    <property key="DatevSettings">
+        <value xml:lang="de">DATEV-Einstellungen</value>
+        <value xml:lang="en">DATEV settings</value>
+    </property>
+    <property key="DatevConsultantNumber">
+        <value xml:lang="de">Beraternummer</value>
+        <value xml:lang="en">Consultant number (Beraternummer)</value>
+    </property>
+    <property key="DatevClientNumber">
+        <value xml:lang="de">Mandantennummer</value>
+        <value xml:lang="en">Client number (Mandantennummer)</value>
+    </property>
+    <property key="DatevAccountLength">
+        <value xml:lang="de">Sachkontenlänge</value>
+        <value xml:lang="en">G/L account length</value>
+    </property>
+    <property key="DatevChart">
+        <value xml:lang="de">Kontenrahmen</value>
+        <value xml:lang="en">Chart of accounts</value>
+    </property>
+    <property key="DatevChartOwn">
+        <value xml:lang="de">Eigener Kontenrahmen</value>
+        <value xml:lang="en">Own chart</value>
+    </property>
+    <property key="DatevDictationCode">
+        <value xml:lang="de">Diktatkürzel</value>
+        <value xml:lang="en">Dictation code</value>
+    </property>
+    <property key="DatevPersonalAccounts">
+        <value xml:lang="de">Personenkonten (Debitoren/Kreditoren)</value>
+        <value xml:lang="en">Personal accounts (debtors/creditors)</value>
+    </property>
+    <property key="DatevPersonalAccountsHelp">
+        <value xml:lang="de">Forderungen und Verbindlichkeiten gehen auf das Debitoren- oder Kreditorenkonto des Geschäftspartners. Die Nummern werden beim ersten Export vergeben.</value>
+        <value xml:lang="en">Receivables and payables go to the debtor or creditor account of the party. The numbers are assigned at the first export.</value>
+    </property>
+    <property key="DatevDebtorFrom">
+        <value xml:lang="de">Erste Debitorennummer</value>
+        <value xml:lang="en">First debtor number</value>
+    </property>
+    <property key="DatevCreditorFrom">
+        <value xml:lang="de">Erste Kreditorennummer</value>
+        <value xml:lang="en">First creditor number</value>
+    </property>
+    <property key="DatevFoldTax">
+        <value xml:lang="de">Umsatzsteuer in den Bruttobetrag</value>
+        <value xml:lang="en">VAT into the gross amount</value>
+    </property>
+    <property key="DatevFoldTaxHelp">
+        <value xml:lang="de">Ja: die Steuerbuchung geht mit BU-Schlüssel in den Bruttobetrag (DATEV-Standard). Nein: die Steuer bleibt eine eigene Buchungszeile.</value>
+        <value xml:lang="en">Yes: the VAT entry goes into the gross amount with a BU key (DATEV standard). No: the VAT stays a row of its own.</value>
+    </property>
+    <property key="DatevLockBookings">
+        <value xml:lang="de">Festschreibung</value>
+        <value xml:lang="en">Lock the batch (Festschreibung)</value>
+    </property>
+    <property key="DatevFiscalYearStart">
+        <value xml:lang="de">Beginn Wirtschaftsjahr (MMTT)</value>
+        <value xml:lang="en">Fiscal year start (MMdd)</value>
+    </property>
+    <property key="DatevFiscalYearStartHelp">
+        <value xml:lang="de">Nur nötig, wenn kein Geschäftsjahr (FISCAL_YEAR) angelegt ist; leer = 0101.</value>
+        <value xml:lang="en">Only needed if no FISCAL_YEAR period exists; empty = 0101.</value>
+    </property>
+    <property key="DatevPartyAccounts">
+        <value xml:lang="de">Vergebene Personenkonten</value>
+        <value xml:lang="en">Assigned personal accounts</value>
+    </property>
+    <property key="DatevBatches">
+        <value xml:lang="de">Exportierte Stapel</value>
+        <value xml:lang="en">Exported batches</value>
+    </property>
+    <property key="DatevTransactions">
+        <value xml:lang="de">Buchungssätze</value>
+        <value xml:lang="en">Transactions</value>
+    </property>
+    <property key="DatevRows">
+        <value xml:lang="de">Zeilen</value>
+        <value xml:lang="en">Rows</value>
+    </property>
+</resource>

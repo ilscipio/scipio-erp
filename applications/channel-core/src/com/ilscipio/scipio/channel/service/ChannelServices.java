@@ -76,6 +76,26 @@ public class ChannelServices {
     public interface ChannelSaveListing {}
 
     @Service(
+        name = "channelSaveProductData",
+        engine = "java",
+        location = IMPL,
+        invoke = "saveProductData",
+        description = "Creates or changes the channel data of a product for one channel (ChannelProductData): the channel category "
+                + "(for example the Google product category ID for Pinterest) and the attributes. A field that the caller does not send stays; "
+                + "an empty string clears it. Read it back with channelProductData.",
+        auth = "true",
+        attributes = {
+            @Attribute(name = "channelId", type = "String", mode = "IN", optional = "false"),
+            @Attribute(name = "productId", type = "String", mode = "IN", optional = "false"),
+            @Attribute(name = "categoryId", type = "String", mode = "IN", optional = "true", description = "Category on the channel"),
+            @Attribute(name = "attributes", type = "java.util.Map", mode = "IN", optional = "true", description = "Attributes as a flat map of name to value"),
+            @Attribute(name = "attributesJson", type = "String", mode = "IN", optional = "true", description = "Attributes as a flat JSON object; send attributes or attributesJson, not both"),
+            @Attribute(name = "guessedJson", type = "String", mode = "IN", optional = "true", description = "Flat JSON object: the attributes that the AI guessed")
+        }
+    )
+    public interface ChannelSaveProductData {}
+
+    @Service(
         name = "channelListingPrice",
         engine = "java",
         location = IMPL,
@@ -108,18 +128,73 @@ public class ChannelServices {
         attributes = {
             @Attribute(name = "productId", type = "String", mode = "IN", optional = "false"),
             @Attribute(name = "channelId", type = "String", mode = "IN", optional = "false"),
+            @Attribute(name = "withShipping", type = "String", mode = "IN", optional = "true", defaultValue = "Y", description = "N skips the read of the shipping rates (no shippingJson). Default Y"),
             @Attribute(name = "categoryId", type = "String", mode = "OUT", optional = "true"),
             @Attribute(name = "attributesJson", type = "String", mode = "OUT", optional = "true"),
             @Attribute(name = "guessedJson", type = "String", mode = "OUT", optional = "true"),
+            @Attribute(name = "ownCategoryIdsJson", type = "String", mode = "OUT", optional = "true", description = "JSON list of the categories of the own tree (CAT-xxxx) that the product is a member of"),
             @Attribute(name = "quantity", type = "Integer", mode = "OUT", optional = "true"),
             @Attribute(name = "sku", type = "String", mode = "OUT", optional = "true"),
             @Attribute(name = "gtin", type = "String", mode = "OUT", optional = "true"),
             @Attribute(name = "mpn", type = "String", mode = "OUT", optional = "true"),
             @Attribute(name = "variationGroupId", type = "String", mode = "OUT", optional = "true"),
-            @Attribute(name = "variationAxesJson", type = "String", mode = "OUT", optional = "true")
+            @Attribute(name = "variationAxesJson", type = "String", mode = "OUT", optional = "true"),
+            @Attribute(name = "shippingJson", type = "String", mode = "OUT", optional = "true", description = "JSON list of {country, method, amount, currency, freeFrom} from the flat shipping rates of the product store (STANDARD, EXPRESS)")
         }
     )
     public interface ChannelProductData {}
+
+    @Service(
+        name = "channelOwnCategorySearch",
+        engine = "java",
+        location = IMPL,
+        invoke = "ownCategorySearch",
+        description = "Read only. Finds categories of the own category tree (IDs CAT-xxxx, component category-tree) by words, for example "
+                + "garden shovel. Gives the best matches with their path and a leaf flag. Pick a leaf when you can.",
+        auth = "true",
+        attributes = {
+            @Attribute(name = "words", type = "String", mode = "IN", optional = "false", description = "Words of the product kind, for example garden shovel"),
+            @Attribute(name = "limit", type = "Integer", mode = "IN", optional = "true", description = "The most matches, 1 to 25; default 8"),
+            @Attribute(name = "matchesJson", type = "String", mode = "OUT", optional = "true", description = "JSON list of {id, path, leaf, quality}, best first; quality 1 means each word is in the category name"),
+            @Attribute(name = "total", type = "Integer", mode = "OUT", optional = "true", description = "The number of categories in the tree")
+        }
+    )
+    public interface ChannelOwnCategorySearch {}
+
+    @Service(
+        name = "channelOwnCategoryGet",
+        engine = "java",
+        location = IMPL,
+        invoke = "ownCategoryGet",
+        description = "Read only. Gives the path, the name and the leaf flag of one category of the own category tree by its ID (CAT-xxxx).",
+        auth = "true",
+        attributes = {
+            @Attribute(name = "ownCategoryId", type = "String", mode = "IN", optional = "false", description = "A category ID CAT-xxxx of the own tree"),
+            @Attribute(name = "found", type = "String", mode = "OUT", optional = "true", description = "Y when the tree has the category"),
+            @Attribute(name = "name", type = "String", mode = "OUT", optional = "true"),
+            @Attribute(name = "path", type = "String", mode = "OUT", optional = "true"),
+            @Attribute(name = "leaf", type = "String", mode = "OUT", optional = "true", description = "Y when the category has no child category")
+        }
+    )
+    public interface ChannelOwnCategoryGet {}
+
+    @Service(
+        name = "channelOwnCategorySet",
+        engine = "java",
+        location = IMPL,
+        invoke = "ownCategorySet",
+        description = "Puts a product into one category of the own category tree (ID CAT-xxxx, from channelOwnCategorySearch). "
+                + "The product leaves the other categories of the own tree; categories of the store stay. The category must exist.",
+        auth = "true",
+        attributes = {
+            @Attribute(name = "productId", type = "String", mode = "IN", optional = "false"),
+            @Attribute(name = "ownCategoryId", type = "String", mode = "IN", optional = "false", description = "A category ID CAT-xxxx of the own tree"),
+            @Attribute(name = "path", type = "String", mode = "OUT", optional = "true"),
+            @Attribute(name = "leaf", type = "String", mode = "OUT", optional = "true", description = "Y when the category has no child category"),
+            @Attribute(name = "ownCategoryIdsJson", type = "String", mode = "OUT", optional = "true", description = "JSON list of the own categories of the product now")
+        }
+    )
+    public interface ChannelOwnCategorySet {}
 
     @Service(
         name = "channelStockChanged",
@@ -425,8 +500,23 @@ public class ChannelServices {
     )
     public interface ChannelOutboxStockChanged {}
 
+    @Service(
+        name = "channelOutboxShippingChanged",
+        engine = "java",
+        location = IMPL,
+        invoke = "outboxShippingChanged",
+        description = "Hook of the shipping rate write: writes the outbox event SHIPPING_CHANGED for the product store of a ShipmentCostEstimate. "
+                + "Called by the ECAs on create, update (event commit) and delete (event invoke, the row is gone at commit) of the estimate; no permission check.",
+        auth = "false",
+        attributes = {
+            @Attribute(name = "shipmentCostEstimateId", type = "String", mode = "IN", optional = "true"),
+            @Attribute(name = "productStoreId", type = "String", mode = "IN", optional = "true")
+        }
+    )
+    public interface ChannelOutboxShippingChanged {}
+
     /**
-     * The three hooks run in the transaction of their cause (event commit: before the commit, no new transaction), and an error fails the cause:
+     * The hooks run in the transaction of their cause (event commit: before the commit, no new transaction), and an error fails the cause:
      * an order or a stock change without its event cannot commit.
      */
     @Seca(
@@ -458,6 +548,37 @@ public class ChannelServices {
         }
     )
     public interface CreateInventoryItemDetailOutboxSeca {}
+
+    @Seca(
+        service = "createShipmentCostEstimate",
+        event = "commit",
+        actions = {
+            @SecaAction(service = "channelOutboxShippingChanged", mode = "sync", newTransaction = "false", ignoreError = "false", ignoreFailure = "false",
+                    resultToContext = "false")
+        }
+    )
+    public interface CreateShipmentCostEstimateOutboxSeca {}
+
+    @Seca(
+        service = "updateShipmentCostEstimate",
+        event = "commit",
+        actions = {
+            @SecaAction(service = "channelOutboxShippingChanged", mode = "sync", newTransaction = "false", ignoreError = "false", ignoreFailure = "false",
+                    resultToContext = "false")
+        }
+    )
+    public interface UpdateShipmentCostEstimateOutboxSeca {}
+
+    /** Event invoke: the hook reads the product store before the delete, because the row is gone at commit. */
+    @Seca(
+        service = "deleteShipmentCostEstimate",
+        event = "invoke",
+        actions = {
+            @SecaAction(service = "channelOutboxShippingChanged", mode = "sync", newTransaction = "false", ignoreError = "false", ignoreFailure = "false",
+                    resultToContext = "false")
+        }
+    )
+    public interface DeleteShipmentCostEstimateOutboxSeca {}
 
     @Service(
         name = "channelClaimOutboxEvents",

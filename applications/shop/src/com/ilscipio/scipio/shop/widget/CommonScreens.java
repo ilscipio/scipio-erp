@@ -200,6 +200,22 @@ public class CommonScreens {
     )
     public interface themeHome {}
 
+    // SCIPIO: CORE: one content page of the store (request shopPage)
+    @Screen(name = "shopPage", location = "component://shop/widget/CommonScreens.xml")
+    @Action(type = ActionType.PROPERTY_MAP, resource = "CommonUiLabels", mapName = "uiLabelMap", global = true)
+    @Action(type = ActionType.SET, field = "activeMainMenuItem", value = "main")
+    @Action(type = ActionType.SET, field = "title", value = "${requestAttributes.shopPageTitle}")
+    @DecoratorScreen(
+        name = "CommonShopAppDecorator",
+        location = "${parameters.mainDecoratorLocation}",
+        sections = {
+            @DecoratorSection(name = "body", value = {
+                @Widget(type = WidgetType.HTML_TEMPLATE, location = "component://shop/webapp/shop/shoppage.ftl"
+            )})
+        }
+    )
+    public interface shopPage {}
+
     @Screen(name = "main", location = "component://shop/widget/CommonScreens.xml")
     @Action(type = ActionType.PROPERTY_MAP, resource = "CommonUiLabels", mapName = "uiLabelMap", global = true)
     @Action(type = ActionType.SET, field = "activeMainMenuItem", value = "main")

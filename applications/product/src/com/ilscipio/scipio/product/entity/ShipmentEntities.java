@@ -1479,16 +1479,14 @@ public class ShipmentEntities {
         title = "DHL Shipment Gateway Configuration",
         fields = {
             @Field(name = "shipmentGatewayConfigId", type = "id-ne"),
-            @Field(name = "connectUrl", type = "value", description = "DHL Connection URL"),
+            @Field(name = "connectUrl", type = "value", description = "Retired (Airborne XML gateway URL). Not read any more"),
+            @Field(name = "baseUrl", type = "value", description = "MyDHL API base URL (https://express.api.dhl.com/mydhlapi or https://express.api.dhl.com/mydhlapi/test)"),
+            @Field(name = "apiKey", type = "very-long", description = "MyDHL API key (Basic auth user)", encrypt = "true"),
+            @Field(name = "apiSecret", type = "very-long", description = "MyDHL API secret (Basic auth password)", encrypt = "true"),
+            @Field(name = "accountNumber", type = "short-varchar", description = "DHL Express account number"),
             @Field(name = "connectTimeout", type = "numeric", description = "Timeout in seconds"),
-            @Field(name = "headVersion", type = "short-varchar", description = "Head version attribute"),
-            @Field(name = "headAction", type = "value", description = "Head action attribute"),
-            @Field(name = "accessUserId", type = "value", description = "Your DHL ShipIT User Id", encrypt = "true"),
-            @Field(name = "accessPassword", type = "value", description = "Your DHL ShipIT Access Password", encrypt = "true"),
-            @Field(name = "accessAccountNbr", type = "value", description = "Your DHL ShipIT Account Number", encrypt = "true"),
-            @Field(name = "accessShippingKey", type = "value", description = "Your DHL ShipIT Shipping Key", encrypt = "true"),
-            @Field(name = "labelImageFormat", type = "short-varchar", description = "Label image format"),
-            @Field(name = "rateEstimateTemplate", type = "value", description = "API Schema Templates")
+            // Retired: headVersion, headAction, accessUserId, accessPassword, accessAccountNbr, accessShippingKey, rateEstimateTemplate (Airborne XML gateway)
+            @Field(name = "labelImageFormat", type = "short-varchar", description = "Label file format of the MyDHL API (pdf, png, zpl, lp2)")
         },
         primaryKeys = {
             @PrimaryKey(field = "shipmentGatewayConfigId")
@@ -1505,6 +1503,42 @@ public class ShipmentEntities {
         }
     )
     public interface ShipmentGatewayDhlEntity {}
+
+    /**
+     * DHL Germany (Parcel DE Shipping API v2) Gateway Configuration
+     */
+    @Entity(
+        name = "ShipmentGatewayDhlDe",
+        packageName = "org.ofbiz.shipment.shipment",
+        title = "DHL Germany (Parcel DE) Shipment Gateway Configuration",
+        fields = {
+            @Field(name = "shipmentGatewayConfigId", type = "id-ne"),
+            @Field(name = "baseUrl", type = "value", description = "DHL API host (https://api-eu.dhl.com for production, https://api-sandbox.dhl.com for the sandbox)"),
+            @Field(name = "apiKey", type = "very-long", description = "DHL developer portal API key (header dhl-api-key and OAuth client id)", encrypt = "true"),
+            @Field(name = "apiSecret", type = "very-long", description = "DHL developer portal API secret (OAuth client secret)", encrypt = "true"),
+            @Field(name = "userName", type = "very-long", description = "DHL business customer portal user (GKP user)", encrypt = "true"),
+            @Field(name = "password", type = "very-long", description = "DHL business customer portal password (GKP password)", encrypt = "true"),
+            @Field(name = "billingNumber", type = "short-varchar", description = "Billing number: EKP (10 digits), procedure (2), participation (2)"),
+            @Field(name = "product", type = "short-varchar", description = "Default product, for example V01PAK"),
+            @Field(name = "internationalProduct", type = "short-varchar", description = "Default international product, for example V53WPAK"),
+            @Field(name = "profile", type = "value", description = "User group profile, for example STANDARD_GRUPPENPROFIL"),
+            @Field(name = "connectTimeout", type = "numeric", description = "Timeout in seconds")
+        },
+        primaryKeys = {
+            @PrimaryKey(field = "shipmentGatewayConfigId")
+        },
+        relations = {
+            @Relation(
+                type = RelationType.ONE,
+                relEntityName = "ShipmentGatewayConfig",
+                fkName = "SGDHLDE_SGC",
+                keyMaps = {
+                    @KeyMap(fieldName = "shipmentGatewayConfigId")
+                }
+            )
+        }
+    )
+    public interface ShipmentGatewayDhlDeEntity {}
 
     /**
      * Fedex Shipment Gateway Configuration
@@ -1554,13 +1588,15 @@ public class ShipmentEntities {
         title = "UPS Shipment Gateway Configuration",
         fields = {
             @Field(name = "shipmentGatewayConfigId", type = "id-ne"),
-            @Field(name = "connectUrl", type = "value", description = "UPS Connection URL"),
+            @Field(name = "connectUrl", type = "value", description = "Retired 2024 (UPS XML API URL). Not read any more"),
+            @Field(name = "baseUrl", type = "value", description = "UPS REST base URL (https://onlinetools.ups.com or https://wwwcie.ups.com)"),
+            @Field(name = "apiVersion", type = "short-varchar", description = "UPS REST API version path, for example v2409"),
+            @Field(name = "clientId", type = "very-long", description = "UPS OAuth client id", encrypt = "true"),
+            @Field(name = "clientSecret", type = "very-long", description = "UPS OAuth client secret", encrypt = "true"),
             @Field(name = "connectTimeout", type = "numeric", description = "Timeout in seconds"),
             @Field(name = "shipperNumber", type = "value", description = "UPS Shipper Number"),
             @Field(name = "billShipperAccountNumber", type = "value", description = "UPS Bill Shipper Account Number"),
-            @Field(name = "accessLicenseNumber", type = "value", description = "UPS XPCI Access License Number", encrypt = "true"),
-            @Field(name = "accessUserId", type = "value", description = "UPS XPCI Access User ID", encrypt = "true"),
-            @Field(name = "accessPassword", type = "value", description = "UPS XPCI Access Password", encrypt = "true"),
+            // Retired 2024: accessLicenseNumber, accessUserId, accessPassword (XML API access key)
             @Field(name = "saveCertInfo", type = "short-varchar", description = "Setting to save files needed for UPS certification (true|false)"),
             @Field(name = "saveCertPath", type = "value", description = "UPS file certificate path"),
             @Field(name = "shipperPickupType", type = "short-varchar", description = "Shipper Default Pickup Type"),
@@ -1600,13 +1636,19 @@ public class ShipmentEntities {
         title = "USPS Shipment Gateway Configuration",
         fields = {
             @Field(name = "shipmentGatewayConfigId", type = "id-ne"),
-            @Field(name = "connectUrl", type = "value", description = "USPS Connection URL"),
-            @Field(name = "connectUrlLabels", type = "value", description = "USPS Connection URL for Labels"),
+            @Field(name = "connectUrl", type = "value", description = "USPS APIs v3 base URL (https://apis.usps.com or https://apis-tem.usps.com)"),
+            @Field(name = "connectUrlLabels", type = "value", description = "Not used since USPS APIs v3 (labels use the base URL)"),
             @Field(name = "connectTimeout", type = "numeric", description = "Timeout in seconds"),
-            @Field(name = "accessUserId", type = "value", description = "USPS Access User ID", encrypt = "true"),
-            @Field(name = "accessPassword", type = "value", description = "USPS Access Password", encrypt = "true"),
+            @Field(name = "accessUserId", type = "value", description = "USPS APIs v3 OAuth client ID (consumer key)", encrypt = "true"),
+            @Field(name = "accessPassword", type = "value", description = "USPS APIs v3 OAuth client secret (consumer secret)", encrypt = "true"),
             @Field(name = "maxEstimateWeight", type = "numeric", description = "Estimate split into packages"),
-            @Field(name = "test", type = "short-varchar", description = "Test/Production mode")
+            @Field(name = "test", type = "short-varchar", description = "Test/Production mode"),
+            @Field(name = "crid", type = "short-varchar", description = "USPS Customer Registration ID (CRID)"),
+            @Field(name = "mid", type = "short-varchar", description = "USPS Mailer ID (MID) of the label owner"),
+            @Field(name = "manifestMid", type = "short-varchar", description = "USPS manifest MID (optional, default is the MID)"),
+            @Field(name = "paymentAccountNumber", type = "very-long", description = "USPS payment account number (EPS, PERMIT or METER)", encrypt = "true"),
+            @Field(name = "paymentAccountType", type = "short-varchar", description = "USPS payment account type: EPS, PERMIT or METER"),
+            @Field(name = "labelFormat", type = "short-varchar", description = "Label image format: PDF or ZPL203DPI (also ZPL300DPI, PNG, JPG, TIFF)")
         },
         primaryKeys = {
             @PrimaryKey(field = "shipmentGatewayConfigId")

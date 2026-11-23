@@ -292,4 +292,30 @@ public final class EntityPackStore implements PackStore {
             throw wrap(e);
         }
     }
+
+    @Override
+    public List<String> saveSellerProfile(String storeId, Map<String, String> fields) {
+        try {
+            GenericValue profile = EntityQuery.use(delegator).from("StoreComplianceProfile").where("productStoreId", storeId).queryOne();
+            boolean create = profile == null;
+            if (create) {
+                profile = delegator.makeValue("StoreComplianceProfile", UtilMisc.toMap("productStoreId", storeId));
+            }
+            List<String> changed = new ArrayList<>();
+            for (Map.Entry<String, String> e : fields.entrySet()) {
+                if (!java.util.Objects.equals(profile.getString(e.getKey()), e.getValue())) {
+                    profile.set(e.getKey(), e.getValue());
+                    changed.add(e.getKey());
+                }
+            }
+            if (create) {
+                profile.create();
+            } else if (!changed.isEmpty()) {
+                profile.store();
+            }
+            return changed;
+        } catch (GenericEntityException e) {
+            throw wrap(e);
+        }
+    }
 }

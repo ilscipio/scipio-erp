@@ -193,6 +193,15 @@ the Apache License, version 2.0, as stated above.
                             <a href="javascript:document.dhlShipmentConfirm_${shipmentRouteSegmentData_index}.submit()" class="${styles.link_run_sys!} ${styles.action_updatestatus!}">${uiLabelMap.ProductConfirmShipmentDHL}</a>
                         </#if>
                     </#if>
+                    <#if "DHL_DE" == (shipmentRouteSegment.carrierPartyId!)>
+                        <#if !shipmentRouteSegment.carrierServiceStatusId?has_content || "SHRSCS_NOT_STARTED" == (shipmentRouteSegment.carrierServiceStatusId!)>
+                            <a href="javascript:document.dhlDeShipmentCreate_${shipmentRouteSegmentData_index}.submit()" class="${styles.link_run_sys!} ${styles.action_updatestatus!}">${uiLabelMap.ProductConfirmShipmentDhlDe}</a>
+                        <#elseif "SHRSCS_CONFIRMED" == (shipmentRouteSegment.carrierServiceStatusId!)>
+                            <a href="javascript:document.dhlDeLabelGet_${shipmentRouteSegmentData_index}.submit()" class="${styles.link_run_sys!} ${styles.action_view!}">${uiLabelMap.ProductDhlDeGetLabel}</a>
+                            <br />
+                            <a href="javascript:document.dhlDeShipmentDelete_${shipmentRouteSegmentData_index}.submit()" class="${styles.link_run_sys!} ${styles.action_terminate!}">${uiLabelMap.ProductDhlDeDeleteShipment}</a>
+                        </#if>
+                    </#if>
                     <#if "FEDEX" == (shipmentRouteSegment.carrierPartyId!)>
                         <#if !shipmentRouteSegment.carrierServiceStatusId?has_content || "SHRSCS_NOT_STARTED" == (shipmentRouteSegment.carrierServiceStatusId!)>
                             <a href="javascript:document.fedexShipmentConfirm_${shipmentRouteSegmentData_index}.submit()" class="${styles.link_run_sys!} ${styles.action_updatestatus!}">${uiLabelMap.ProductConfirmShipmentFedex}</a>
@@ -296,6 +305,21 @@ the Apache License, version 2.0, as stated above.
             <input type="hidden" name="shipmentRouteSegmentId" value="${shipmentRouteSegment.shipmentRouteSegmentId}"/>
         </form>
         
+        <form name="dhlDeShipmentCreate_${shipmentRouteSegmentData_index}" method="post" action="<@pageUrl>dhlDeShipmentCreate</@pageUrl>">
+            <input type="hidden" name="shipmentId" value="${shipmentRouteSegment.shipmentId}"/>
+            <input type="hidden" name="shipmentRouteSegmentId" value="${shipmentRouteSegment.shipmentRouteSegmentId}"/>
+        </form>
+
+        <form name="dhlDeLabelGet_${shipmentRouteSegmentData_index}" method="post" action="<@pageUrl>dhlDeLabelGet</@pageUrl>">
+            <input type="hidden" name="shipmentId" value="${shipmentRouteSegment.shipmentId}"/>
+            <input type="hidden" name="shipmentRouteSegmentId" value="${shipmentRouteSegment.shipmentRouteSegmentId}"/>
+        </form>
+
+        <form name="dhlDeShipmentDelete_${shipmentRouteSegmentData_index}" method="post" action="<@pageUrl>dhlDeShipmentDelete</@pageUrl>">
+            <input type="hidden" name="shipmentId" value="${shipmentRouteSegment.shipmentId}"/>
+            <input type="hidden" name="shipmentRouteSegmentId" value="${shipmentRouteSegment.shipmentRouteSegmentId}"/>
+        </form>
+
         <form name="fedexShipmentConfirm_${shipmentRouteSegmentData_index}" method="post" action="<@pageUrl>fedexShipmentConfirm</@pageUrl>">
             <input type="hidden" name="shipmentId" value="${shipmentRouteSegment.shipmentId}"/>
             <input type="hidden" name="shipmentRouteSegmentId" value="${shipmentRouteSegment.shipmentRouteSegmentId}"/>

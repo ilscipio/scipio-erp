@@ -58,6 +58,19 @@ class PackFilesTest {
     }
 
     @Test
+    void soleTraderOrCompanyIsAChoiceInGermanyAndAustria() {
+        for (String id : List.of("de", "at")) {
+            Pack.SellerField form = registry.get(id).sellerFields().stream().filter(f -> f.id.equals("legalForm")).findFirst().orElseThrow();
+            assertEquals("choice", form.type(), id);
+            assertEquals(List.of("sole_trader", "company"), form.options(), id);
+            assertEquals("StoreComplianceProfile.legalForm", form.target, id);
+            Pack.SellerField name = registry.get(id).sellerFields().stream().filter(f -> f.id.equals("legalName")).findFirst().orElseThrow();
+            assertEquals("text", name.type(), id);
+            assertEquals("StoreComplianceProfile.legalName", name.target, id);
+        }
+    }
+
+    @Test
     void lucidTaskOfGermany() {
         Pack.Task lucid = registry.get("de").tasks().stream().filter(t -> t.id().equals("lucid")).findFirst().orElseThrow();
         assertTrue(lucid.required());
